@@ -30,10 +30,14 @@ export const TEKS = {
     lainnya: 'Info lainnya'                                             // [DRAF]
   },
   tombol: { beranda: 'Beranda', menu: 'Menu', kembali: 'Kembali', selanjutnya: 'Selanjutnya' },
+  organ: {                                                             // [DRAF]
+    petunjuk: 'Geser untuk memutar. Cubit untuk memperbesar. Sentuh angka untuk mengenal bagiannya.',
+    bagian: 'Bagian-bagiannya', memuat: 'Memuat model 3D...', gagal: 'Model 3D belum bisa dibuka.', cobaLagi: 'Coba lagi',
+    perbesar: 'Perbesar', perkecil: 'Perkecil', ulang: 'Kembali ke posisi awal', tutup: 'Tutup penjelasan bagian'
+  },
   // Kotak sementara. Hilang satu per satu saat fase berikutnya selesai.  [DRAF]
   disiapkan: {
     judul: 'Sedang disiapkan',
-    materi: 'Di halaman ini nanti kamu bisa mempelajari:',
     lainnya: 'Isi halaman ini akan segera hadir.'
   }
 };
@@ -76,10 +80,16 @@ export const PENDAHULUAN = [                                            // [PDF,
 ];
 
 // ---------- Materi tiap organ ----------                              // [PDF bagian 2]
-// modelId = nama model di mesin 3D (lihat ORGANS_DATA di versi-lama.html)
+// Berkas .glb untuk tiap organ diatur di js/model3d.js
 export const ORGAN = {
   mulut: {
-    nama: 'Mulut', modelId: 'mouth',
+    nama: 'Mulut',
+    gambar: 'img/mulut.webp',
+    bagian: [ // [DRAF] isi titik bernomor. titik = letak pada model: [kanan, atas]
+      { nama: 'Gigi', isi: 'Gigi memotong dan menghaluskan makanan.', titik: [0, 0.93] },
+      { nama: 'Lidah', isi: 'Lidah membantu mengatur posisi makanan dan mendorongnya untuk ditelan.', titik: [0, 0.13] },
+      { nama: 'Kelenjar ludah', isi: 'Kelenjar ludah menghasilkan air liur. Letaknya di sekitar mulut, jadi tidak tampak pada model ini. Air liur membasahi makanan serta mulai membantu mencerna karbohidrat atau zat tepung.', titik: [1.05, 0.3] }
+    ],
     letak: 'Mulut terletak di bagian bawah hidung dan menjadi pintu masuk makanan ke dalam tubuh.',
     fungsi: 'Mulut merupakan tempat pertama terjadinya pencernaan. Gigi memotong dan menghaluskan makanan. Lidah membantu mengatur posisi makanan dan mendorongnya untuk ditelan. Air liur membasahi makanan serta mulai membantu mencerna karbohidrat atau zat tepung.',
     proses: 'Makanan dikunyah oleh gigi, lalu dicampur dengan air liur hingga lebih lunak. Lidah membantu mendorong makanan agar dapat ditelan menuju kerongkongan.',
@@ -91,7 +101,13 @@ export const ORGAN = {
     ]
   },
   kerongkongan: {
-    nama: 'Kerongkongan', modelId: 'esophagus',
+    nama: 'Kerongkongan',
+    gambar: 'img/kerongkongan.webp',
+    bagian: [ // [DRAF] isi titik bernomor. titik = letak pada model: [kanan, atas]
+      { nama: 'Bagian atas', isi: 'Makanan yang ditelan dari mulut masuk lewat bagian ini.', titik: [0.5, 1.55] },
+      { nama: 'Dinding berotot', isi: 'Otot pada dinding kerongkongan meremas dan mendorong makanan. Gerakan ini disebut gerak peristaltik.', titik: [0.12, 0.6] },
+      { nama: 'Ujung bawah', isi: 'Bagian ini tersambung ke lambung. Lambung digambar pudar supaya kamu tahu letaknya.', titik: [0.28, -0.28] }
+    ],
     letak: 'Kerongkongan berada di antara tenggorokan dan lambung. Organ ini berupa saluran yang menghubungkan mulut dengan lambung.',
     fungsi: 'Kerongkongan berfungsi mengantarkan makanan dan minuman dari mulut menuju lambung.',
     proses: 'Otot pada dinding kerongkongan melakukan gerakan meremas dan mendorong makanan. Gerakan ini disebut gerak peristaltik.',
@@ -102,7 +118,14 @@ export const ORGAN = {
     ]
   },
   lambung: {
-    nama: 'Lambung', modelId: 'stomach',
+    nama: 'Lambung',
+    gambar: 'img/lambung.webp',
+    bagian: [ // [DRAF] isi titik bernomor. titik = letak pada model: [kanan, atas]
+      { nama: 'Pintu masuk', isi: 'Makanan dari kerongkongan masuk ke lambung lewat bagian ini.', titik: [-0.05, 1.3] },
+      { nama: 'Badan lambung', isi: 'Di sini makanan ditampung sementara, lalu diaduk dan dicampur dengan cairan lambung.', titik: [0.85, 0.3] },
+      { nama: 'Pintu keluar', isi: 'Makanan yang sudah lebih halus diteruskan ke usus halus lewat bagian ini.', titik: [-1.05, -0.6] },
+      { nama: 'Usus dua belas jari', isi: 'Ini bagian awal usus halus yang tersambung dengan lambung.', titik: [-1.3, -1.4] }
+    ],
     letak: 'Lambung terletak di bagian atas perut, sedikit ke sebelah kiri, tepat di bawah diafragma.',
     fungsi: 'Lambung menampung sementara, mengaduk, dan mencerna makanan. Cairan lambung membantu memecah makanan, terutama protein.',
     proses: 'Otot lambung mengaduk makanan dan mencampurnya dengan cairan lambung. Makanan berubah menjadi campuran yang lebih halus sebelum diteruskan ke usus halus.',
@@ -114,7 +137,12 @@ export const ORGAN = {
     ]
   },
   usus_halus: {
-    nama: 'Usus Halus', modelId: 'smallint',
+    nama: 'Usus Halus',
+    gambar: 'img/usus-halus.webp',
+    bagian: [ // [DRAF] isi titik bernomor. titik = letak pada model: [kanan, atas]
+      { nama: 'Saluran berkelok', isi: 'Usus halus berbentuk saluran panjang yang berkelok-kelok.', titik: [-0.35, 0.55] },
+      { nama: 'Dinding usus halus', isi: 'Dinding usus halus memiliki vili, yaitu bagian kecil seperti jari yang membantu menyerap sari-sari makanan. Vili ada di dalam dan sangat kecil, jadi tidak tampak pada model ini.', titik: [0.5, -0.25] }
+    ],
     letak: 'Usus halus terletak di bagian tengah perut dan berbentuk saluran panjang yang berkelok-kelok.',
     fungsi: 'Usus halus merupakan tempat utama pencernaan lanjutan dan penyerapan sari-sari makanan. Zat gizi yang diserap akan masuk ke darah dan dibawa ke seluruh tubuh.',
     proses: 'Makanan dari lambung masuk ke usus halus. Makanan bercampur dengan cairan dari pankreas dan empedu. Dinding usus halus memiliki vili, yaitu bagian kecil seperti jari yang membantu menyerap sari-sari makanan.',
@@ -126,7 +154,14 @@ export const ORGAN = {
     ]
   },
   usus_besar: {
-    nama: 'Usus Besar', modelId: 'largeint',
+    nama: 'Usus Besar',
+    gambar: 'img/usus-besar.webp',
+    bagian: [ // [DRAF] isi titik bernomor. titik = letak pada model: [kanan, atas]
+      { nama: 'Bagian naik', isi: 'Sisa makanan dari usus halus masuk ke sini, lalu didorong ke atas.', titik: [-1.42, 0.5] },
+      { nama: 'Bagian mendatar', isi: 'Sisa makanan bergerak ke samping. Sebagian airnya diserap kembali.', titik: [0, 1.15] },
+      { nama: 'Bagian turun', isi: 'Sisa makanan yang semakin padat bergerak ke bawah menuju rektum.', titik: [1.38, 0.1] },
+      { nama: 'Umbai cacing', isi: 'Tonjolan kecil di bagian awal usus besar. Bentuknya mirip cacing.', titik: [-1.0, -0.62] }
+    ],
     letak: 'Usus besar berada di bagian akhir saluran pencernaan dan mengelilingi sebagian usus halus.',
     fungsi: 'Usus besar menyerap air dan beberapa mineral dari sisa makanan. Organ ini membantu membentuk kotoran. Bakteri baik di usus besar juga membantu menjaga kesehatan pencernaan.',
     proses: 'Sisa makanan dari usus halus masuk ke usus besar. Sebagian air diserap kembali, sedangkan sisa makanan yang semakin padat dibentuk menjadi kotoran dan diteruskan ke rektum.',
@@ -138,7 +173,12 @@ export const ORGAN = {
     ]
   },
   rektum_anus: {
-    nama: 'Rektum dan Anus', modelId: 'largeint',
+    nama: 'Rektum dan Anus',
+    gambar: 'img/rektum-anus.webp',
+    bagian: [ // [DRAF] isi titik bernomor. titik = letak pada model: [kanan, atas]
+      { nama: 'Rektum', isi: 'Rektum menyimpan kotoran sementara sebelum dikeluarkan.', titik: [0, -1.1] },
+      { nama: 'Anus', isi: 'Anus menjadi tempat keluarnya kotoran dari tubuh.', titik: [0, -1.82] }
+    ],
     letak: 'Rektum terletak di bagian akhir usus besar. Anus merupakan lubang di bagian paling akhir saluran pencernaan.',
     fungsi: 'Rektum menyimpan kotoran sementara sebelum dikeluarkan. Anus menjadi tempat keluarnya kotoran dari tubuh.',
     proses: 'Kotoran dari usus besar masuk ke rektum. Saat rektum terisi, tubuh memberi tanda ingin buang air besar. Kotoran kemudian dikeluarkan melalui anus.',
@@ -149,7 +189,13 @@ export const ORGAN = {
     ]
   },
   hati: {
-    nama: 'Hati', modelId: 'liver',
+    nama: 'Hati',
+    gambar: 'img/hati.webp',
+    bagian: [ // [DRAF] isi titik bernomor. titik = letak pada model: [kanan, atas]
+      { nama: 'Bagian kanan', isi: 'Bagian hati yang lebih besar. Letaknya di sisi kanan tubuh.', titik: [-1.35, 0.35] },
+      { nama: 'Bagian kiri', isi: 'Bagian hati yang lebih kecil. Letaknya di sisi kiri tubuh.', titik: [0.75, 0.95] },
+      { nama: 'Pembuluh darah', isi: 'Pembuluh ini membawa darah ke dan dari hati. Warna biru dan merah hanya untuk membedakan.', titik: [0.12, 1.55] }
+    ],
     letak: 'Hati terletak di bagian kanan atas perut, tepat di bawah tulang rusuk.',
     fungsi: 'Hati menghasilkan cairan empedu yang membantu pencernaan lemak. Hati juga mengolah zat yang diserap dari makanan, menyimpan beberapa zat gizi, dan membantu membersihkan zat berbahaya dari darah.',
     proses: 'Hati menghasilkan cairan empedu. Cairan ini dialirkan melalui saluran empedu dan dapat disimpan sementara di kantung empedu sebelum digunakan di usus halus.',
@@ -161,7 +207,13 @@ export const ORGAN = {
     ]
   },
   pankreas: {
-    nama: 'Pankreas', modelId: 'pancreas',
+    nama: 'Pankreas',
+    gambar: 'img/pankreas.webp',
+    bagian: [ // [DRAF] isi titik bernomor. titik = letak pada model: [kanan, atas]
+      { nama: 'Bagian kepala', isi: 'Bagian yang lebar ini berdekatan dengan usus dua belas jari.', titik: [-1.4, -0.3] },
+      { nama: 'Bagian badan', isi: 'Pankreas menghasilkan cairan yang mengandung enzim.', titik: [0.1, 0.4] },
+      { nama: 'Bagian ekor', isi: 'Ujung pankreas yang mengecil.', titik: [1.45, 0.6] }
+    ],
     letak: 'Pankreas terletak di belakang lambung dan berdekatan dengan usus dua belas jari.',
     fungsi: 'Pankreas menghasilkan cairan yang mengandung enzim untuk membantu mencerna karbohidrat, protein, dan lemak. Pankreas juga menghasilkan hormon insulin yang membantu mengatur kadar gula darah.',
     proses: 'Cairan pankreas dialirkan ke usus dua belas jari. Enzim di dalamnya membantu memecah makanan menjadi bagian yang lebih sederhana agar dapat diserap tubuh.',
@@ -172,7 +224,12 @@ export const ORGAN = {
     ]
   },
   kantung_empedu: {
-    nama: 'Kantung Empedu', modelId: 'gallbladder',
+    nama: 'Kantung Empedu',
+    gambar: 'img/kantung-empedu.webp',
+    bagian: [ // [DRAF] isi titik bernomor. titik = letak pada model: [kanan, atas]
+      { nama: 'Kantung', isi: 'Di sini cairan empedu disimpan dan dipekatkan.', titik: [0, -0.1] },
+      { nama: 'Saluran empedu', isi: 'Empedu keluar melalui saluran empedu menuju usus dua belas jari.', titik: [0.1, 0.9] }
+    ],
     letak: 'Kantung empedu terletak di bagian bawah hati dan bentuknya menyerupai kantung kecil.',
     fungsi: 'Kantung empedu menyimpan dan memekatkan cairan empedu yang dibuat oleh hati. Cairan empedu membantu proses pencernaan lemak.',
     proses: 'Saat makanan yang mengandung lemak masuk ke usus halus, kantung empedu mengeluarkan empedu melalui saluran empedu menuju usus dua belas jari.',

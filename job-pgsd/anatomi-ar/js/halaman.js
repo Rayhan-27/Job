@@ -1,6 +1,7 @@
 // Menyusun tampilan tiap halaman. Kata-katanya TIDAK ditulis di sini, semuanya dari materi.js.
-import { KONFIG, TEKS, MENU, HALAMAN_LAIN, BAGIAN_MATERI } from './materi.js';
+import { KONFIG, TEKS, MENU, HALAMAN_LAIN } from './materi.js';
 import { ikon, gambarBeranda, piala, awan, kilau } from './gambar.js';
+import { htmlOrgan, pasangOrgan } from './organ.js';
 
 const alamat = (kartu) => (kartu.id === 'kuis' ? '#/kuis' : `#/materi/${kartu.id}`);
 const gambarKartu = (kartu) => (kartu.gambar === 'piala' ? piala() : `<img src="${kartu.gambar}" alt="">`);
@@ -68,23 +69,22 @@ function navigasi(kartu) {
     </nav>`;
 }
 
-// KERANGKA. Fase 2 mengganti gambar dengan viewer 3D dan daftar dengan tab berisi ORGAN[...].
 export function materi(kartu) {
-  const d = TEKS.disiapkan;
-  const daftar = kartu.organ.length
-    ? `<p>${d.materi}</p><ul class="daftar-bagian">${BAGIAN_MATERI.map((b) => `<li>${b.judul}</li>`).join('')}</ul>`
-    : `<p>${d.lainnya}</p>`;
+  if (kartu.organ.length) {
+    return {
+      nama: 'materi', judul: kartu.judul,
+      html: htmlOrgan(kartu) + navigasi(kartu),
+      pasang(el) { this.lepas = pasangOrgan(el, kartu); }
+    };
+  }
+  // KERANGKA untuk Mengenal Sistem Pencernaan (Fase 4) dan Kuis (Fase 5)
   return {
     nama: 'materi', judul: kartu.judul,
     html: `
       <article class="materi ${kartu.warna}">
         <h1 class="pita">${kartu.judul}</h1>
         <div class="panggung">${gambarKartu(kartu)}</div>
-        <div class="kotak">
-          <p class="ringkas">${kartu.ringkas}</p>
-          <h2>${d.judul}</h2>
-          ${daftar}
-        </div>
+        <div class="kotak"><p class="ringkas">${kartu.ringkas}</p><h2>${TEKS.disiapkan.judul}</h2><p>${TEKS.disiapkan.lainnya}</p></div>
       </article>
       ${navigasi(kartu)}`
   };

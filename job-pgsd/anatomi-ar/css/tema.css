@@ -69,7 +69,6 @@ h1, h2 { text-wrap: balance; } ul { list-style: none; } a { color: inherit; text
 .panggung { height: clamp(200px, 36vh, 420px); width: 100%; display: grid; place-items: center; } .panggung > * { height: clamp(200px, 36vh, 420px); max-width: 100%; object-fit: contain; }
 .kotak { width: 100%; max-width: 560px; padding: 18px 20px; border-radius: 24px; background: rgba(255, 255, 255, .94); box-shadow: var(--bayang); display: grid; gap: 8px; }
 .kotak h2 { font-size: 20px; color: #123f7c; } .ringkas { font-size: 19px; font-weight: 700; }
-.daftar-bagian { display: flex; flex-wrap: wrap; gap: 8px; } .daftar-bagian li { padding: 4px 12px; border-radius: 12px; background: var(--k); font-weight: 700; font-size: 16px; }
 .navigasi { display: flex; justify-content: space-between; gap: 8px; margin-top: 18px; } .navigasi .kapsul { padding-inline: 14px; }
 
 @media (max-width: 430px) { .kartu:not(.lebar) { padding-inline: 11px; } .kartu:not(.lebar) .kartu-gambar { padding-right: 30px; } .kartu-teks strong { font-size: 17.5px; }
@@ -89,3 +88,45 @@ h1, h2 { text-wrap: balance; } ul { list-style: none; } a { color: inherit; text
 }
 @media (hover: hover) { .kapsul:hover, .kartu:hover { transform: translateY(-3px); } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* ===== Halaman organ (Fase 2) ===== */
+.organ { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; }
+.kiri { display: grid; gap: 8px; align-content: start; min-width: 0; }
+.kanan { display: grid; gap: 12px; align-content: start; min-width: 0; }
+.organ button { font: 700 17px/1.2 var(--judul); color: inherit; border: 0; cursor: pointer; }
+.viewer { position: relative; height: clamp(230px, 36vh, 400px); height: clamp(230px, 36svh, 400px); }
+.wadah3d, .wadah3d canvas, .lapisan-titik, .poster { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wadah3d canvas { display: block; touch-action: none; cursor: grab; } .wadah3d canvas:active { cursor: grabbing; }
+.lapisan-titik { pointer-events: none; overflow: hidden; }
+.poster { object-fit: contain; transition: opacity .25s; } .viewer[data-keadaan=siap] .poster { opacity: 0; pointer-events: none; }
+.viewer:not([data-keadaan=siap]) :is(.wadah3d, .alat-viewer) { visibility: hidden; }
+.muat { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); width: max-content; max-width: 94%; padding: 6px 16px; border-radius: 999px; background: #fff; font-weight: 700; font-size: 16px; text-align: center; box-shadow: var(--bayang); }
+.muat button { min-height: 44px; padding: 4px 14px; border-radius: 999px; background: var(--biru); color: #fff !important; } .viewer[data-keadaan=siap] .muat { display: none; }
+.titik { position: absolute; left: -22px; top: -22px; width: 44px; height: 44px; background: none; pointer-events: auto; display: grid; place-items: center; }
+.titik, .nomor { font-family: var(--judul); font-weight: 800; }
+.titik { isolation: isolate; } .organ .titik { font: 800 17px/1 var(--judul); color: #fff; }
+.titik::before { content: ''; position: absolute; z-index: -1; inset: 6px; border-radius: 50%; background: var(--biru); border: 3px solid #fff; box-shadow: 0 2px 8px rgba(10, 40, 90, .4); }
+.titik.aktif::before { inset: 2px; background: #d2470b; } .titik.belakang { opacity: .3; }
+.alat-viewer { position: absolute; right: 0; top: 0; display: grid; gap: 8px; }
+.alat-viewer button { width: 44px; height: 44px; border-radius: 50%; background: #fff; color: var(--biru-tua) !important; display: grid; place-items: center; box-shadow: var(--bayang); }
+.petunjuk-putar { font-size: 16px; line-height: 1.3; text-align: center; text-wrap: balance; }
+.bagian, .pilih-organ { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.bagian button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 5px 14px 5px 7px; border-radius: 999px; background: #fff; font-size: 16px; box-shadow: var(--bayang); }
+.bagian [aria-pressed=true] { background: #ffe3d3; }
+.nomor { flex: none; width: 30px; height: 30px; display: inline-grid; place-items: center; border-radius: 50%; background: var(--biru); color: #fff; font-size: 16px; } :is(.bagian [aria-pressed=true], .kotak-bagian) .nomor { background: #d2470b; }
+.pilih-organ { padding: 5px; border-radius: 22px; background: rgba(255, 255, 255, .7); gap: 5px; }
+.pilih-organ button { flex: 1 1 auto; min-height: 44px; padding: 6px 12px; border-radius: 18px; background: transparent; } .pilih-organ [aria-pressed=true] { background: var(--biru); color: #fff; }
+.tab-baris { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.tab { min-height: 48px; padding: 6px 8px; border-radius: 16px; background: var(--k); box-shadow: inset 0 0 0 2px #fff; } .organ .tab.aktif { background: var(--t); color: #fff; }
+.organ .tab.tambahan { grid-column: 1 / -1; justify-self: center; min-height: 44px; padding: 4px 18px; font-size: 16px; font-weight: 600; }
+.organ .kotak { max-width: none; scroll-margin-block: 12px; } .daftar { display: grid; gap: 8px; } .daftar li { position: relative; padding-left: 24px; }
+.daftar li::before { content: ''; position: absolute; left: 4px; top: .45em; width: 10px; height: 10px; border-radius: 50%; background: var(--t); }
+.kotak-bagian { position: relative; border: 3px solid #ffc9ad; } .kotak-bagian h2 { display: flex; align-items: center; gap: 10px; padding-right: 48px; min-height: 36px; }
+.organ .tutup { position: absolute; top: 10px; right: 10px; width: 46px; height: 46px; border-radius: 50%; background: #ffe3d3; color: #a33205; display: grid; place-items: center; font-size: 19px; }
+@media (max-width: 759px) { /* di HP judul cukup sekali, di papan atas */
+  .organ .pita { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; border: 0; }
+}
+@media (min-width: 760px) {
+  .organ { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); column-gap: 28px; } .organ .pita { grid-column: 1 / -1; justify-self: center; }
+  .viewer { height: clamp(300px, 52vh, 520px); } .organ .kotak { font-size: 19px; } .organ .kotak h2 { font-size: 24px; }
+}

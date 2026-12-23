@@ -3,6 +3,10 @@
 
 const IKON = {
   rumah: '<path d="M12 3 2.5 11.2a1 1 0 0 0 .7 1.8H5v6.5A1.5 1.5 0 0 0 6.5 21H10v-5.500h4V21h3.500a1.5 1.5 0 0 0 1.5-1.500V13h1.800a1 1 0 0 0 .7-1.800z" fill="currentColor"/>',
+  tambah: '<path d="M12 5v14M5 12h14"/>',
+  kurang: '<path d="M5 12h14"/>',
+  silang: '<path d="m6 6 12 12M18 6 6 18"/>',
+  ulang: '<path d="M4.5 12a7.5 7.5 0 1 0 2.4-5.5"/><path d="M4 3.500v4.500h4.5"/>',
   kanan: '<path d="M4 12h15M13 6l6 6-6 6"/>',
   kiri: '<path d="M20 12H5M11 6l-6 6 6 6"/>',
   panah: '<path d="m9.5 6 6 6-6 6"/>',
