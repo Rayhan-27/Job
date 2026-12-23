@@ -61,6 +61,31 @@ export const TEKS = {
     kenali: 'Kenali bagiannya', petunjukNomor: 'Sentuh nomor pada tubuh atau nama di bawah ini.',
     selesai: 'Hore, perjalanannya selesai!'
   },
+  kuis: {
+    ajakan: 'Pilih jawaban yang paling tepat, ya!',                    // [MOCKUP]
+    cek: 'Cek Jawaban',                                                // [MOCKUP]
+    // sisanya [DRAF]
+    sambut: 'Siap menguji pengetahuanmu? Isi dulu, yuk!',
+    nama: 'Nama kamu', contohNama: 'Contoh: Budi Santoso',
+    nomor: 'Nomor WhatsApp guru', contohNomor: 'Contoh: 0812 3456 7890',
+    ingat: 'Ingat nomor guru di HP ini',
+    privasi: 'Nama dan nomor hanya dipakai di HP ini untuk menulis pesan ke gurumu. Tidak disimpan di internet.',
+    mulai: 'Mulai',
+    galatNama: 'Tulis namamu dulu, ya.',
+    galatNomor: 'Nomornya belum tepat. Nomor HP diawali 08, contohnya 0812 3456 7890.',
+    soal: 'Soal', dari: 'dari', berikutnya: 'Soal Berikutnya', lihatNilai: 'Lihat Nilai',
+    benar: ['Benar sekali!', 'Hebat, tepat!', 'Keren, kamu benar!'],
+    salah: ['Belum tepat, tidak apa-apa.', 'Hampir! Yuk, ingat lagi.'],
+    jawabannya: 'Jawabannya:',
+    nilai: 'Nilaimu', hasil: 'benar dari', soalKecil: 'soal',
+    // dipilih dari nilai tertinggi yang terlampaui
+    pesan: [[100, 'Sempurna! Kamu sudah paham sistem pencernaan.'], [80, 'Hebat! Tinggal sedikit lagi jadi sempurna.'], [60, 'Bagus! Baca lagi materinya, lalu coba lagi, ya.'], [0, 'Tetap semangat! Yuk, pelajari lagi materinya bersama-sama.']],
+    kirim: 'Kirim ke Guru lewat WhatsApp', petunjukKirim: 'WhatsApp akan terbuka dengan pesan yang sudah jadi. Tekan tombol Kirim di sana, ya.',
+    ke: 'Dikirim ke', ganti: 'Ganti nomor', simpan: 'Simpan nomor',
+    salin: 'Salin Hasil', tersalin: 'Hasil sudah disalin!', gagalSalin: 'Belum bisa menyalin. Tekan lama teks ini untuk menyalinnya:',
+    ulangi: 'Ulangi Kuis', ingatLagi: 'Yuk, ingat lagi', gantiSiswa: 'Ganti siswa',
+    pesanWA: (h) => `Halo Bapak/Ibu Guru, saya ${h.nama}.\nSaya sudah mengerjakan kuis "${KONFIG.JUDUL_PENDEK}".\nNilai saya: ${h.nilai}/100 (benar ${h.benar} dari ${h.total} soal).\nTanggal: ${h.tanggal}`
+  },
   // Kotak sementara. Hilang satu per satu saat fase berikutnya selesai.  [DRAF]
   disiapkan: {
     judul: 'Sedang disiapkan',
@@ -391,9 +416,18 @@ export const PETUNJUK = {
 };
 
 // ---------- Tentang media ---------- dipakai di Fase 6
-// materi: buku/situs rujukan pelajaran. SENGAJA kosong: menunggu daftar dari klien. Jangan diisi karangan.
+// materi: buku/situs rujukan pelajaran. Hanya yang sudah dicek. Jangan diisi karangan.
 export const TENTANG = {
-  materi: [],
+  materi: [
+    { // Sudah dicek 23 Des 2026: buku dan data terbitnya benar.
+      teks: 'Ghaniem, A. F., Rasa, A. A., Oktora, A. H., & Yasella, M. (2021). Ilmu Pengetahuan Alam dan Sosial untuk SD Kelas V. Pusat Perbukuan, Badan Standar, Kurikulum, dan Asesmen Pendidikan, Kementerian Pendidikan, Kebudayaan, Riset, dan Teknologi.',
+      tautan: 'https://static.buku.kemdikbud.go.id/content/pdf/bukuteks/kurikulum21/IPAS-BS-KLS-V.pdf',
+      // Yang benar-benar dibahas buku ini (Bab 5 Topik B, hlm. 140-148)
+      untuk: 'Mulut, kerongkongan, lambung, usus halus, usus besar, rektum, anus, gerak peristaltik, dan zat gizi'
+    }
+    // [MENUNGGU KLIEN] sumber untuk: penyakit dan gangguan, vili, fungsi hati, pankreas, dan kantung empedu.
+    // Bagian itu ada di PDF klien tetapi TIDAK dibahas buku di atas.
+  ],
   model: [
     { nama: 'Kerongkongan', sumber: 'Mint (mint.gg)', lisensi: 'CC0 1.0', tautan: 'https://mint.gg/free-3d-models/human-esophagus' }, // sudah dicek 23 Des 2026
     { nama: 'Mulut', sumber: 'Mint (mint.gg)', lisensi: '[PERLU DICEK]', tautan: 'https://mint.gg/free-3d-models/anatomical-human-mouth' },
@@ -403,17 +437,27 @@ export const TENTANG = {
   ]
 };
 
-// ---------- Soal kuis ----------                                      // [DRAF, BRIEF 7.4] dipakai di Fase 5
+// ---------- Soal kuis ----------                                      // Soal: [DRAF, BRIEF 7.4]. Penjelasan: [PDF]
 // benar = nomor urut jawaban yang benar, dihitung dari 0.
 export const SOAL = [
-  { tanya: 'Organ pertama yang dilalui makanan setelah mulut adalah ...', pilihan: ['Lambung', 'Kerongkongan', 'Usus Halus'], benar: 1 },
-  { tanya: 'Bagian mulut yang memotong dan menghaluskan makanan adalah ...', pilihan: ['Gigi', 'Lidah', 'Air liur'], benar: 0 },
-  { tanya: 'Gerakan otot kerongkongan yang mendorong makanan disebut ...', pilihan: ['Gerak mengunyah', 'Gerak peristaltik', 'Gerak menelan'], benar: 1 },
-  { tanya: 'Tempat makanan diaduk dengan cairan lambung adalah ...', pilihan: ['Hati', 'Usus Besar', 'Lambung'], benar: 2 },
-  { tanya: 'Tempat utama penyerapan sari-sari makanan adalah ...', pilihan: ['Usus Halus', 'Usus Besar', 'Lambung'], benar: 0 },
-  { tanya: 'Cairan yang membantu mencerna lemak adalah ...', pilihan: ['Air liur', 'Empedu', 'Kotoran'], benar: 1 },
-  { tanya: 'Organ yang menyerap air dari sisa makanan adalah ...', pilihan: ['Kerongkongan', 'Pankreas', 'Usus Besar'], benar: 2 },
-  { tanya: 'Organ berikut yang tidak dilewati makanan adalah ...', pilihan: ['Lambung', 'Usus Halus', 'Hati'], benar: 2 },
-  { tanya: 'Kotoran disimpan sementara di ... sebelum dikeluarkan.', pilihan: ['Rektum', 'Lambung', 'Hati'], benar: 0 },
-  { tanya: 'Cara menjaga pencernaan tetap sehat adalah ...', pilihan: ['Menahan buang air besar', 'Mencuci tangan sebelum makan', 'Makan tanpa dikunyah'], benar: 1 }
+  { tanya: 'Organ pertama yang dilalui makanan setelah mulut adalah ...', pilihan: ['Lambung', 'Kerongkongan', 'Usus Halus'], benar: 1,
+    penjelasan: 'Kerongkongan berfungsi mengantarkan makanan dan minuman dari mulut menuju lambung.' },
+  { tanya: 'Bagian mulut yang memotong dan menghaluskan makanan adalah ...', pilihan: ['Gigi', 'Lidah', 'Air liur'], benar: 0,
+    penjelasan: 'Gigi memotong dan menghaluskan makanan.' },
+  { tanya: 'Gerakan otot kerongkongan yang mendorong makanan disebut ...', pilihan: ['Gerak mengunyah', 'Gerak peristaltik', 'Gerak menelan'], benar: 1,
+    penjelasan: 'Otot pada dinding kerongkongan melakukan gerakan meremas dan mendorong makanan. Gerakan ini disebut gerak peristaltik.' },
+  { tanya: 'Tempat makanan diaduk dengan cairan lambung adalah ...', pilihan: ['Hati', 'Usus Besar', 'Lambung'], benar: 2,
+    penjelasan: 'Otot lambung mengaduk makanan dan mencampurnya dengan cairan lambung.' },
+  { tanya: 'Tempat utama penyerapan sari-sari makanan adalah ...', pilihan: ['Usus Halus', 'Usus Besar', 'Lambung'], benar: 0,
+    penjelasan: 'Usus halus merupakan tempat utama pencernaan lanjutan dan penyerapan sari-sari makanan.' },
+  { tanya: 'Cairan yang membantu mencerna lemak adalah ...', pilihan: ['Air liur', 'Empedu', 'Kotoran'], benar: 1,
+    penjelasan: 'Hati menghasilkan cairan empedu yang membantu pencernaan lemak.' },
+  { tanya: 'Organ yang menyerap air dari sisa makanan adalah ...', pilihan: ['Kerongkongan', 'Pankreas', 'Usus Besar'], benar: 2,
+    penjelasan: 'Usus besar menyerap air dan beberapa mineral dari sisa makanan.' },
+  { tanya: 'Organ berikut yang tidak dilewati makanan adalah ...', pilihan: ['Lambung', 'Usus Halus', 'Hati'], benar: 2,
+    penjelasan: 'Hati, kantung empedu, dan pankreas membantu proses pencernaan, tetapi makanan tidak melewati organ-organ tersebut.' },
+  { tanya: 'Kotoran disimpan sementara di ... sebelum dikeluarkan.', pilihan: ['Rektum', 'Lambung', 'Hati'], benar: 0,
+    penjelasan: 'Rektum menyimpan kotoran sementara sebelum dikeluarkan.' },
+  { tanya: 'Cara menjaga pencernaan tetap sehat adalah ...', pilihan: ['Menahan buang air besar', 'Mencuci tangan sebelum makan', 'Makan tanpa dikunyah'], benar: 1,
+    penjelasan: 'Cuci tangan dengan sabun dan air mengalir agar kuman tidak ikut masuk ke tubuh bersama makanan.' }
 ];

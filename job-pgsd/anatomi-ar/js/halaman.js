@@ -3,6 +3,7 @@ import { KONFIG, TEKS, MENU, HALAMAN_LAIN } from './materi.js';
 import { ikon, gambarBeranda, piala, awan, kilau } from './gambar.js';
 import { htmlOrgan, pasangOrgan } from './organ.js';
 import { htmlSistem, pasangSistem } from './sistem.js';
+import { pasangKuis } from './kuis.js';
 
 const alamat = (kartu) => (kartu.id === 'kuis' ? '#/kuis' : `#/materi/${kartu.id}`);
 const gambarKartu = (kartu) => (kartu.gambar === 'piala' ? piala() : `<img src="${kartu.gambar}" alt="">`);
@@ -40,12 +41,12 @@ export function beranda() {
 export function menu() {
   const t = TEKS.menu;
   const kartu = MENU.map((m, i) => `
-    <li><a class="kartu ${m.warna}${i > 5 ? ' lebar' : ''}" href="${alamat(m)}">
+    <li style="--i:${i}"><a class="kartu ${m.warna}${i > 5 ? ' lebar' : ''}" href="${alamat(m)}">
       <span class="kartu-gambar">${gambarKartu(m)}</span>
       <span class="kartu-teks"><strong>${i + 1}. ${m.judul}</strong><span>${m.ringkas}</span></span>
       <span class="panah">${ikon('panah')}</span>
     </a></li>`).join('');
-  const lain = HALAMAN_LAIN.map((h) => `<li><a class="kapsul putih" href="#/${h.id}">${ikon(h.id)}${h.judul}</a></li>`).join('');
+  const lain = HALAMAN_LAIN.map((h, i) => `<li style="--i:${i + 8}"><a class="kapsul putih" href="#/${h.id}">${ikon(h.id)}${h.judul}</a></li>`).join('');
   return {
     nama: 'menu', judul: t.judul,
     html: `
@@ -89,16 +90,11 @@ export function materi(kartu) {
       }
     };
   }
-  // KERANGKA untuk Kuis (Fase 5)
+  // Kuis: isinya diganti-ganti oleh kuis.js (identitas -> soal -> hasil)
   return {
-    nama: 'materi', judul: kartu.judul,
-    html: `
-      <article class="materi ${kartu.warna}">
-        <h1 class="pita">${kartu.judul}</h1>
-        <div class="panggung">${gambarKartu(kartu)}</div>
-        <div class="kotak"><p class="ringkas">${kartu.ringkas}</p><h2>${TEKS.disiapkan.judul}</h2><p>${TEKS.disiapkan.lainnya}</p></div>
-      </article>
-      ${navigasi(kartu)}`
+    nama: 'kuis', judul: kartu.judul,
+    html: `<div id="kuis" class="kuis"></div>${navigasi(kartu)}`,
+    pasang(el) { pasangKuis(el.querySelector('#kuis'), kartu.judul); }
   };
 }
 

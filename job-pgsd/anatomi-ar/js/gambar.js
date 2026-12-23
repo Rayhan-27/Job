@@ -11,6 +11,9 @@ const IKON = {
   mundur: '<path d="M18 6v12l-8.5-6zM6.5 6v12"/>',
   maju: '<path d="M6 6v12l8.5-6zM17.5 6v12"/>',
   makan: '<path d="M7 3v18M4 3v5a3 3 0 0 0 6 0V3M17 21v-7M17 14c-2.5 0-3-2.5-3-5.500S15.5 3 17 3z"/>',
+  benar: '<path d="m5 12.5 4.5 4.500L19 7.5"/>',
+  salin: '<rect x="8" y="8" width="12" height="13" rx="2.5"/><path d="M16 8V5.500A2.5 2.5 0 0 0 13.5 3h-7A2.5 2.5 0 0 0 4 5.500v8A2.5 2.5 0 0 0 6.5 16H8"/>',
+  kirim: '<path d="M21 3 10 14M21 3l-7 18-4-7-7-4z"/>',
   tambah: '<path d="M12 5v14M5 12h14"/>',
   kurang: '<path d="M5 12h14"/>',
   silang: '<path d="m6 6 12 12M18 6 6 18"/>',
@@ -95,6 +98,28 @@ const siswi = `
     <g fill="#ff9f8f" opacity=".6"><ellipse cx="76" cy="216" rx="15" ry="10"/><ellipse cx="206" cy="216" rx="15" ry="10"/></g>
     <path d="M118 222c10 6 36 6 46 0 0 22-9 34-23 34s-23-12-23-34z" fill="#a8323a"/><path d="M127 246c7-7 21-7 28 0-7 12-21 12-28 0z" fill="#ff8f92"/>
   </g>`;
+
+// Siswa dengan tangan terkepal semangat, untuk halaman kuis.
+export const siswa = () => `
+  <svg class="siswa" viewBox="0 0 300 330" aria-hidden="true">
+    <g class="lampu"><path d="M250 18a27 27 0 0 1 15 49v9h-30v-9a27 27 0 0 1 15-49z" fill="#ffd44f"/><path d="M238 82h24M241 91h18" stroke="#8fa6c4" stroke-width="6" stroke-linecap="round"/><path d="M250 2v-8M212 22l-8-6M288 22l8-6M206 52h-9M294 52h9" stroke="#ffb92e" stroke-width="6" stroke-linecap="round"/></g>
+    <g stroke-linecap="round" stroke-linejoin="round">
+      <path d="M96 262c-26 12-34 34-36 70" stroke="#fff" stroke-width="36" fill="none"/>
+      <path d="M92 250h92c14 24 14 54 14 84H80c0-30 0-60 12-84z" fill="#fff"/>
+      <g class="tangan"><path d="M184 268c26 8 44 2 54-20" stroke="#e6eefb" stroke-width="38" fill="none"/><path d="M184 266c26 8 44 2 54-20" stroke="#fff" stroke-width="34" fill="none"/><path d="M240 240c4-12 5-20 5-30" stroke="#f4c49d" stroke-width="22" fill="none"/><rect x="226" y="172" width="38" height="36" rx="15" fill="#f4c49d"/><path d="M236 184v12M246 183v13M256 184v12" stroke="#dca278" stroke-width="3.5"/></g>
+      <path d="M122 232h32v26c-8 9-24 9-32 0z" fill="#e6ae83"/>
+      <path d="m110 246 28 19 28-19 11 14-24 19-15-12-15 12-24-19z" fill="#fff" stroke="#d5e0f2" stroke-width="3"/>
+      <path d="m130 270 8-6 8 6 9 52-17 14-17-14z" fill="#d8383f"/>
+      <circle cx="52" cy="142" r="19" fill="#f4c49d"/><circle cx="224" cy="142" r="19" fill="#f4c49d"/>
+      <path d="M138 34c58 0 88 38 88 98 0 66-38 114-88 114s-88-48-88-114c0-60 30-98 88-98z" fill="#fbd3b0"/>
+      <path d="M46 136C34 60 78 16 142 16c62 0 100 40 88 120-10-12-14-26-16-42-22 2-38-4-50-14-22 14-58 18-92 14-10 12-18 26-26 42z" fill="#37261f"/>
+      <path d="M118 20c10-14 26-14 34-6" stroke="#37261f" stroke-width="10" fill="none"/>
+      <g fill="#33211a"><ellipse cx="104" cy="148" rx="11" ry="16"/><ellipse cx="174" cy="148" rx="11" ry="16"/></g><g fill="#fff"><circle cx="108" cy="142" r="4.5"/><circle cx="178" cy="142" r="4.5"/></g>
+      <path d="M90 120c8-6 17-6 24-1M164 119c8-5 17-5 24 1" stroke="#37261f" stroke-width="6" fill="none"/>
+      <g fill="#ff9f8f" opacity=".6"><ellipse cx="78" cy="178" rx="14" ry="9"/><ellipse cx="200" cy="178" rx="14" ry="9"/></g>
+      <path d="M116 184c12 8 34 8 46 0-1 20-10 30-23 30s-22-10-23-30z" fill="#a8323a"/><path d="M126 206c7-6 19-6 26 0-7 10-19 10-26 0z" fill="#ff8f92"/>
+    </g>
+  </svg>`;
 
 // Siluet memakai satuan yang sama dengan img/sistem.webp (62 piksel per satuan model).
 const tubuh = `
