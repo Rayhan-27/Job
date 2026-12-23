@@ -1,21 +1,15 @@
 // Penampil 3D di halaman organ: putar, perbesar, dan titik bernomor.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { muatOrgan, lepasOrgan } from './model3d.js';
+import { muatOrgan, lepasOrgan, titikOrgan, siapkanCahaya } from './model3d.js';
 
 let mesin = null; // satu WebGL untuk seluruh situs; HP membatasi jumlah konteks WebGL
 function siapkanMesin() {
   if (mesin) return mesin;
   const r = new THREE.WebGLRenderer({ alpha: true, antialias: true });
   r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-  r.toneMapping = THREE.ACESFilmicToneMapping;
-  r.toneMappingExposure = 1.25;
   const adegan = new THREE.Scene();
-  adegan.environment = new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(), 0.04).texture;
-  const lampu = new THREE.DirectionalLight(0xffffff, 2);
-  lampu.position.set(2, 4, 5);
-  adegan.add(lampu, new THREE.AmbientLight(0xffffff, 0.7));
+  siapkanCahaya(r, adegan);
   return (mesin = { r, adegan });
 }
 
@@ -34,11 +28,11 @@ export function buatViewer(wadah, { saatPilih }) {
   kendali.minPolarAngle = 0.35;
   kendali.maxPolarAngle = Math.PI - 0.35;
 
-  let organ = null, titik = [], terpilih = -1, jarakAwal = 10, gerak = null, bingkai = 0, permintaan = 0, tutup = false;
+  let organ = null, titik = [], terpilih = -1, beku = false, jarakAwal = 10, gerak = null, bingkai = 0, permintaan = 0, tutup = false;
   const tenang = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   // Menggambar hanya saat ada yang berubah, supaya baterai HP awet
-  const gambar = () => { if (!bingkai && !tutup) bingkai = requestAnimationFrame(langkah); };
+  const gambar = () => { if (!bingkai && !tutup && !beku) bingkai = requestAnimationFrame(langkah); };
   function langkah(kini) {
     bingkai = 0;
     if (gerak) {
@@ -90,13 +84,8 @@ export function buatViewer(wadah, { saatPilih }) {
   pengukur.observe(wadah);
 
   function pasangTitik(bagian) {
-    const jaring = [];
-    organ.updateMatrixWorld(true);
-    organ.traverse((c) => { if (c.isMesh) jaring.push(c); });
-    const sinar = new THREE.Raycaster();
-    titik = bagian.map((b, i) => {
-      sinar.set(new THREE.Vector3(b.titik[0], b.titik[1], 10), new THREE.Vector3(0, 0, -1));
-      const kena = sinar.intersectObjects(jaring, false)[0];
+    titik = titikOrgan(organ, bagian).map(({ kena, pos }, i) => {
+      const b = bagian[i];
       const el = document.createElement('button');
       el.type = 'button';
       el.className = 'titik';
@@ -104,10 +93,8 @@ export function buatViewer(wadah, { saatPilih }) {
       el.setAttribute('aria-label', `${i + 1}. ${b.nama}`);
       el.addEventListener('click', () => saatPilih(i));
       lapisan.append(el);
-      return { el, kena: !!kena, pos: kena ? kena.point.clone() : new THREE.Vector3(...b.titik, 0) };
+      return { el, kena, pos };
     });
-    // geser titik sesuai pemusatan organ
-    titik.forEach((t) => t.pos.add(organ.position));
   }
 
   const a = new THREE.Vector3();
@@ -159,6 +146,11 @@ export function buatViewer(wadah, { saatPilih }) {
       keArah(s.theta, s.phi, THREE.MathUtils.clamp(s.radius * k, kendali.minDistance, kendali.maxDistance));
     },
     ulang() { keArah(0, Math.PI / 2, jarakAwal); },
+    /** Dipakai saat AR terbuka: berhenti menggambar dan kosongkan memori GPU. Terisi lagi sendiri saat dilanjutkan. */
+    jeda(ya) {
+      beku = ya;
+      if (ya) { cancelAnimationFrame(bingkai); bingkai = 0; if (organ) lepasOrgan(organ); } else atur();
+    },
     info: () => ({ segitiga: r.info.render.triangles, tekstur: r.info.memory.textures, kena: titik.map((t) => t.kena), sudut: new THREE.Spherical().setFromVector3(kamera.position), jarakAwal }),
     lepas() {
       tutup = true;

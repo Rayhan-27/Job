@@ -6,11 +6,15 @@
 //   [PDF]    disalin dari "Revisi Materi Website - Alat Pencernaan Manusia"
 //   [MOCKUP] disalin dari gambar desain klien
 //   [DRAF]   ditulis tim, PERLU DISETUJUI KLIEN
+//
+//  Jawaban klien 23 Des 2026: istilah "alat pencernaan" di PDF diganti "sistem pencernaan",
+//  dan "organ pembantu" diganti "organ pendukung". Selain itu teks [PDF] tidak diubah.
 // =====================================================================
 
 export const KONFIG = {
-  JUDUL: 'Mengenal Alat Pencernaan Manusia Berbasis Augmented Reality', // [PDF]
-  JUDUL_PENDEK: 'Mengenal Alat Pencernaan Manusia',                     // [PDF]
+  JUDUL: 'Mengenal Sistem Pencernaan Manusia Berbasis Augmented Reality', // [PDF]
+  JUDUL_PENDEK: 'Mengenal Sistem Pencernaan Manusia',                     // [PDF]
+  JUMLAH_SOAL: 5, // jumlah soal tiap kali main, diambil acak dari daftar SOAL
   // Isi misalnya '081234567890' kalau nomor guru mau dikunci. null = siswa mengetik sendiri.
   NOMOR_GURU_TETAP: null
 };
@@ -22,7 +26,7 @@ export const TEKS = {
     judul: 'Yuk, Kenali Sistem Pencernaan Manusia!',                    // [MOCKUP]
     isi: 'Pernah nggak, kalian bertanya-tanya ke mana perginya makanan setelah kita makan? Yuk, ikuti perjalanan makanan di dalam tubuh dan kenali organ-organ yang membantu mencerna makanan!', // [MOCKUP]
     tombolMulai: 'Mulai Belajar',                                       // [MOCKUP]
-    altGambar: 'Seorang siswi menunjuk gambar alat pencernaan di dalam tubuh' // [DRAF]
+    altGambar: 'Seorang siswi menunjuk gambar sistem pencernaan di dalam tubuh' // [DRAF]
   },
   menu: {
     judul: 'Menu Materi',                                               // [MOCKUP]
@@ -31,9 +35,22 @@ export const TEKS = {
   },
   tombol: { beranda: 'Beranda', menu: 'Menu', kembali: 'Kembali', selanjutnya: 'Selanjutnya' },
   organ: {                                                             // [DRAF]
-    petunjuk: 'Geser untuk memutar. Cubit untuk memperbesar. Sentuh angka untuk mengenal bagiannya.',
+    petunjuk: 'Geser untuk memutar. Cubit untuk memperbesar. Sentuh nomor untuk mengenal bagiannya.',
     bagian: 'Bagian-bagiannya', memuat: 'Memuat model 3D...', gagal: 'Model 3D belum bisa dibuka.', cobaLagi: 'Coba lagi',
     perbesar: 'Perbesar', perkecil: 'Perkecil', ulang: 'Kembali ke posisi awal', tutup: 'Tutup penjelasan bagian'
+  },
+  ar: {                                                                // [DRAF]
+    tombol: 'Lihat dengan AR', tombolKartu: 'Pindai Kartu AR',
+    pengantar: 'Lihat sistem pencernaan lewat kamera HP-mu!',
+    pengantarKartu: 'Punya kartu bergambar sistem pencernaan? Arahkan kamera ke kartu itu.',
+    tutup: 'Tutup', nama: 'Nama', putar: 'Putar', ulang: 'Taruh ulang', penjelasan: 'Penjelasan', semua: 'Semua bagian',
+    sebelum: 'Nomor sebelumnya', sesudah: 'Nomor berikutnya',
+    petunjuk: 'Sentuh nomor untuk tahu nama dan tugasnya.',
+    mencari: 'Arahkan HP ke lantai atau meja, lalu gerakkan perlahan.',
+    siapkanKamera: 'Menyiapkan kamera...', arahkanKartu: 'Arahkan kamera ke kartu',
+    kameraGagal: 'Kamera tidak bisa dibuka. Izinkan kamera di browser, lalu buka lagi. Model tetap bisa dilihat tanpa kamera.',
+    kartuGagal: 'Mode kartu belum bisa dibuka. Izinkan kamera di browser dan periksa internetmu, lalu coba lagi.',
+    modelGagal: 'Model belum bisa dibuka. Periksa internetmu, lalu coba lagi.'
   },
   // Kotak sementara. Hilang satu per satu saat fase berikutnya selesai.  [DRAF]
   disiapkan: {
@@ -61,8 +78,8 @@ export const MENU = [
   { id: 'lambung', judul: 'Lambung', ringkas: 'Yuk, cari tahu bagaimana makanan dicerna di sini!', gambar: 'img/lambung.webp', warna: 'merah', organ: ['lambung'] },
   { id: 'usus-halus', judul: 'Usus Halus', ringkas: 'Kenali tempat sari-sari makanan diserap.', gambar: 'img/usus-halus.webp', warna: 'biru', organ: ['usus_halus'] },
   { id: 'usus-besar', judul: 'Usus Besar', ringkas: 'Cari tahu bagaimana air diserap dan sisa makanan diproses.', gambar: 'img/usus-besar.webp', warna: 'ungu', organ: ['usus_besar', 'rektum_anus'] },
-  { id: 'organ-pembantu', judul: 'Organ Pembantu Pencernaan', ringkas: 'Kenali hati, pankreas, dan kantung empedu.', gambar: 'img/organ-pembantu.webp', warna: 'hijau', organ: ['hati', 'pankreas', 'kantung_empedu'] },
-  { id: 'kuis', judul: 'Ayo Berlatih!', ringkas: 'Jawab pertanyaan seru untuk menguji pemahamanmu.', gambar: 'piala', warna: 'kuning', organ: [] }
+  { id: 'organ-pendukung', judul: 'Organ Pendukung Pencernaan', ringkas: 'Kenali hati, pankreas, dan kantung empedu.', gambar: 'img/organ-pendukung.webp', warna: 'hijau', organ: ['hati', 'pankreas', 'kantung_empedu'] },
+  { id: 'kuis', judul: 'Ayo Uji Pengetahuanmu!', ringkas: 'Jawab pertanyaan seru untuk menguji pemahamanmu.', gambar: 'piala', warna: 'kuning', organ: [] }
 ];
 
 // ---------- Halaman tambahan ----------                               // [PDF bagian 7]
@@ -75,17 +92,33 @@ export const HALAMAN_LAIN = [
 ];
 
 export const PENDAHULUAN = [                                            // [PDF, Pendahuluan]
-  'Alat pencernaan manusia adalah kumpulan organ yang bekerja sama untuk mengolah makanan menjadi zat gizi yang dibutuhkan tubuh. Makanan melewati beberapa organ, mulai dari mulut hingga anus. Setiap organ memiliki tugas berbeda, seperti menghancurkan makanan, mencerna, menyerap sari-sari makanan, dan mengeluarkan sisa makanan.',
+  'Sistem pencernaan manusia adalah kumpulan organ yang bekerja sama untuk mengolah makanan menjadi zat gizi yang dibutuhkan tubuh. Makanan melewati beberapa organ, mulai dari mulut hingga anus. Setiap organ memiliki tugas berbeda, seperti menghancurkan makanan, mencerna, menyerap sari-sari makanan, dan mengeluarkan sisa makanan.',
   'Melalui media pembelajaran berbasis Augmented Reality (AR), siswa dapat mengenal bentuk, letak, fungsi, dan cara menjaga kesehatan organ pencernaan. Model tiga dimensi dapat membantu siswa mengamati organ dari berbagai sisi.'
 ];
 
 // ---------- Materi tiap organ ----------                              // [PDF bagian 2]
 // Berkas .glb untuk tiap organ diatur di js/model3d.js
+// "sistem" dipakai untuk model lengkap (AR, kartu, dan animasi makan). Kalimatnya dari PDF.
 export const ORGAN = {
+  sistem: {
+    nama: 'Sistem Pencernaan',
+    gambar: 'img/sistem.webp',
+    bagian: [
+      { nama: 'Mulut', isi: 'Makanan dikunyah oleh gigi dan dicampur dengan air liur. Makanan menjadi lebih kecil dan lunak.', titik: [0, 1.17] },
+      { nama: 'Kerongkongan', isi: 'Makanan didorong menuju lambung melalui gerakan otot yang disebut gerak peristaltik.', titik: [0.07, 0.62] },
+      { nama: 'Lambung', isi: 'Makanan diaduk dan dicampur dengan cairan lambung sehingga menjadi campuran yang lebih halus.', titik: [0.48, -0.25] },
+      { nama: 'Hati', isi: 'Hati menghasilkan cairan empedu yang membantu pencernaan lemak. Makanan tidak melewati organ ini.', titik: [-0.5, -0.1] },
+      { nama: 'Kantung empedu', isi: 'Kantung empedu menyimpan dan memekatkan cairan empedu yang dibuat oleh hati. Makanan tidak melewati organ ini.', titik: [-0.274, -0.464] },
+      { nama: 'Pankreas', isi: 'Pankreas menghasilkan cairan yang mengandung enzim. Makanan tidak melewati organ ini.', titik: [-0.05, -0.6] },
+      { nama: 'Usus halus', isi: 'Makanan dicerna lebih lanjut. Sari-sari makanan diserap melalui dinding usus halus dan masuk ke darah.', titik: [0, -1.02] },
+      { nama: 'Usus besar', isi: 'Air diserap dari sisa makanan. Sisa tersebut kemudian dibentuk menjadi kotoran.', titik: [0.37, -1.1] },
+      { nama: 'Rektum dan anus', isi: 'Kotoran disimpan sementara di rektum, lalu dikeluarkan dari tubuh melalui anus.', titik: [0, -1.45] }
+    ]
+  },
   mulut: {
     nama: 'Mulut',
     gambar: 'img/mulut.webp',
-    bagian: [ // [DRAF] isi titik bernomor. titik = letak pada model: [kanan, atas]
+    bagian: [ // Titik bernomor. titik = letak pada model: [kanan, atas]
       { nama: 'Gigi', isi: 'Gigi memotong dan menghaluskan makanan.', titik: [0, 0.93] },
       { nama: 'Lidah', isi: 'Lidah membantu mengatur posisi makanan dan mendorongnya untuk ditelan.', titik: [0, 0.13] },
       { nama: 'Kelenjar ludah', isi: 'Kelenjar ludah menghasilkan air liur. Letaknya di sekitar mulut, jadi tidak tampak pada model ini. Air liur membasahi makanan serta mulai membantu mencerna karbohidrat atau zat tepung.', titik: [1.05, 0.3] }
@@ -103,7 +136,7 @@ export const ORGAN = {
   kerongkongan: {
     nama: 'Kerongkongan',
     gambar: 'img/kerongkongan.webp',
-    bagian: [ // [DRAF] isi titik bernomor. titik = letak pada model: [kanan, atas]
+    bagian: [ // Titik bernomor. titik = letak pada model: [kanan, atas]
       { nama: 'Bagian atas', isi: 'Makanan yang ditelan dari mulut masuk lewat bagian ini.', titik: [0.5, 1.55] },
       { nama: 'Dinding berotot', isi: 'Otot pada dinding kerongkongan meremas dan mendorong makanan. Gerakan ini disebut gerak peristaltik.', titik: [0.12, 0.6] },
       { nama: 'Ujung bawah', isi: 'Bagian ini tersambung ke lambung. Lambung digambar pudar supaya kamu tahu letaknya.', titik: [0.28, -0.28] }
@@ -120,7 +153,7 @@ export const ORGAN = {
   lambung: {
     nama: 'Lambung',
     gambar: 'img/lambung.webp',
-    bagian: [ // [DRAF] isi titik bernomor. titik = letak pada model: [kanan, atas]
+    bagian: [ // Titik bernomor. titik = letak pada model: [kanan, atas]
       { nama: 'Pintu masuk', isi: 'Makanan dari kerongkongan masuk ke lambung lewat bagian ini.', titik: [-0.05, 1.3] },
       { nama: 'Badan lambung', isi: 'Di sini makanan ditampung sementara, lalu diaduk dan dicampur dengan cairan lambung.', titik: [0.85, 0.3] },
       { nama: 'Pintu keluar', isi: 'Makanan yang sudah lebih halus diteruskan ke usus halus lewat bagian ini.', titik: [-1.05, -0.6] },
@@ -139,7 +172,7 @@ export const ORGAN = {
   usus_halus: {
     nama: 'Usus Halus',
     gambar: 'img/usus-halus.webp',
-    bagian: [ // [DRAF] isi titik bernomor. titik = letak pada model: [kanan, atas]
+    bagian: [ // Titik bernomor. titik = letak pada model: [kanan, atas]
       { nama: 'Saluran berkelok', isi: 'Usus halus berbentuk saluran panjang yang berkelok-kelok.', titik: [-0.35, 0.55] },
       { nama: 'Dinding usus halus', isi: 'Dinding usus halus memiliki vili, yaitu bagian kecil seperti jari yang membantu menyerap sari-sari makanan. Vili ada di dalam dan sangat kecil, jadi tidak tampak pada model ini.', titik: [0.5, -0.25] }
     ],
@@ -156,7 +189,7 @@ export const ORGAN = {
   usus_besar: {
     nama: 'Usus Besar',
     gambar: 'img/usus-besar.webp',
-    bagian: [ // [DRAF] isi titik bernomor. titik = letak pada model: [kanan, atas]
+    bagian: [ // Titik bernomor. titik = letak pada model: [kanan, atas]
       { nama: 'Bagian naik', isi: 'Sisa makanan dari usus halus masuk ke sini, lalu didorong ke atas.', titik: [-1.42, 0.5] },
       { nama: 'Bagian mendatar', isi: 'Sisa makanan bergerak ke samping. Sebagian airnya diserap kembali.', titik: [0, 1.15] },
       { nama: 'Bagian turun', isi: 'Sisa makanan yang semakin padat bergerak ke bawah menuju rektum.', titik: [1.38, 0.1] },
@@ -175,7 +208,7 @@ export const ORGAN = {
   rektum_anus: {
     nama: 'Rektum dan Anus',
     gambar: 'img/rektum-anus.webp',
-    bagian: [ // [DRAF] isi titik bernomor. titik = letak pada model: [kanan, atas]
+    bagian: [ // Titik bernomor. titik = letak pada model: [kanan, atas]
       { nama: 'Rektum', isi: 'Rektum menyimpan kotoran sementara sebelum dikeluarkan.', titik: [0, -1.1] },
       { nama: 'Anus', isi: 'Anus menjadi tempat keluarnya kotoran dari tubuh.', titik: [0, -1.82] }
     ],
@@ -191,7 +224,7 @@ export const ORGAN = {
   hati: {
     nama: 'Hati',
     gambar: 'img/hati.webp',
-    bagian: [ // [DRAF] isi titik bernomor. titik = letak pada model: [kanan, atas]
+    bagian: [ // Titik bernomor. titik = letak pada model: [kanan, atas]
       { nama: 'Bagian kanan', isi: 'Bagian hati yang lebih besar. Letaknya di sisi kanan tubuh.', titik: [-1.35, 0.35] },
       { nama: 'Bagian kiri', isi: 'Bagian hati yang lebih kecil. Letaknya di sisi kiri tubuh.', titik: [0.75, 0.95] },
       { nama: 'Pembuluh darah', isi: 'Pembuluh ini membawa darah ke dan dari hati. Warna biru dan merah hanya untuk membedakan.', titik: [0.12, 1.55] }
@@ -209,7 +242,7 @@ export const ORGAN = {
   pankreas: {
     nama: 'Pankreas',
     gambar: 'img/pankreas.webp',
-    bagian: [ // [DRAF] isi titik bernomor. titik = letak pada model: [kanan, atas]
+    bagian: [ // Titik bernomor. titik = letak pada model: [kanan, atas]
       { nama: 'Bagian kepala', isi: 'Bagian yang lebar ini berdekatan dengan usus dua belas jari.', titik: [-1.4, -0.3] },
       { nama: 'Bagian badan', isi: 'Pankreas menghasilkan cairan yang mengandung enzim.', titik: [0.1, 0.4] },
       { nama: 'Bagian ekor', isi: 'Ujung pankreas yang mengecil.', titik: [1.45, 0.6] }
@@ -226,7 +259,7 @@ export const ORGAN = {
   kantung_empedu: {
     nama: 'Kantung Empedu',
     gambar: 'img/kantung-empedu.webp',
-    bagian: [ // [DRAF] isi titik bernomor. titik = letak pada model: [kanan, atas]
+    bagian: [ // Titik bernomor. titik = letak pada model: [kanan, atas]
       { nama: 'Kantung', isi: 'Di sini cairan empedu disimpan dan dipekatkan.', titik: [0, -0.1] },
       { nama: 'Saluran empedu', isi: 'Empedu keluar melalui saluran empedu menuju usus dua belas jari.', titik: [0.1, 0.9] }
     ],
@@ -261,7 +294,7 @@ export const TAHAP_ANIMASI = [
   { judul: 'Mulut', organ: ['mulut'], naskah: 'Makanan masuk lewat mulut. Gigi mengunyah makanan sampai kecil dan halus. Air liur membasahi makanan supaya lunak dan mulai membantu mencerna zat tepung. Lidah mendorong makanan ke belakang agar bisa ditelan.' },
   { judul: 'Kerongkongan', organ: ['kerongkongan'], naskah: 'Makanan yang ditelan masuk ke kerongkongan, saluran yang menghubungkan mulut dengan lambung. Otot dinding kerongkongan meremas dan mendorong makanan ke bawah. Gerakan ini disebut gerak peristaltik.' },
   { judul: 'Lambung', organ: ['lambung'], naskah: 'Lambung menampung makanan untuk sementara. Ototnya mengaduk makanan dan mencampurnya dengan cairan lambung. Cairan ini membantu memecah makanan, terutama protein, sehingga makanan menjadi campuran yang lebih halus.' },
-  { judul: 'Usus Halus: dibantu organ pembantu', organ: ['usus_halus', 'hati', 'kantung_empedu', 'pankreas'], naskah: 'Makanan masuk ke usus halus. Hati membuat empedu yang disimpan di kantung empedu untuk membantu mencerna lemak. Pankreas mengeluarkan cairan berisi enzim. Ketiganya membantu, tetapi makanan tidak melewatinya.' },
+  { judul: 'Usus Halus: dibantu organ pendukung', organ: ['usus_halus', 'hati', 'kantung_empedu', 'pankreas'], naskah: 'Makanan masuk ke usus halus. Hati membuat empedu yang disimpan di kantung empedu untuk membantu mencerna lemak. Pankreas mengeluarkan cairan berisi enzim. Ketiganya membantu, tetapi makanan tidak melewatinya.' },
   { judul: 'Usus Halus: penyerapan', organ: ['usus_halus'], naskah: 'Dinding usus halus punya vili, bagian kecil seperti jari. Vili menyerap sari-sari makanan ke dalam darah, lalu darah membawanya ke seluruh tubuh.' },
   { judul: 'Usus Besar', organ: ['usus_besar'], naskah: 'Sisa makanan masuk ke usus besar. Sebagian air diserap kembali, sisa makanan makin padat dan dibentuk menjadi kotoran. Bakteri baik di sini membantu menjaga pencernaan tetap sehat.' },
   { judul: 'Rektum', organ: ['rektum_anus'], naskah: 'Kotoran disimpan sementara di rektum. Saat rektum terisi, tubuh memberi tanda ingin buang air besar.' },
@@ -317,23 +350,32 @@ export const ISTILAH = {
 
 // ---------- Petunjuk penggunaan ----------                            // [PDF bagian 8]
 export const PETUNJUK = {
-  pengantar: 'Selamat datang di media pembelajaran Mengenal Alat Pencernaan Manusia! Ikuti langkah-langkah berikut agar kamu dapat menggunakan media pembelajaran dengan mudah.',
+  pengantar: 'Selamat datang di media pembelajaran Mengenal Sistem Pencernaan Manusia! Ikuti langkah-langkah berikut agar kamu dapat menggunakan media pembelajaran dengan mudah.',
   langkah: [
     'Buka halaman utama website.',
-    'Pilih menu materi untuk mulai mempelajari alat pencernaan manusia.',
+    'Pilih menu materi untuk mulai mempelajari sistem pencernaan manusia.',
     'Pilih organ yang ingin dipelajari.',
     'Klik atau sentuh bagian organ pada tampilan anatomi untuk melihat nama, letak, dan fungsi organ.',
     'Pilih fitur AR untuk melihat tampilan organ dalam bentuk tiga dimensi, jika perangkat mendukung fitur tersebut.',
     'Gunakan tombol navigasi untuk kembali ke menu sebelumnya atau berpindah ke materi lain.',
-    'Buka menu penyakit dan gangguan untuk mengenal beberapa masalah kesehatan pada alat pencernaan.',
+    'Buka menu penyakit dan gangguan untuk mengenal beberapa masalah kesehatan pada sistem pencernaan.',
     'Setelah selesai belajar, pilih menu kuis untuk menguji pemahamanmu.'
   ],
   catatan: 'Pastikan perangkat memiliki koneksi internet dan izin kamera telah diberikan apabila fitur AR memerlukannya.'
 };
 
-// ---------- Tentang media ----------
-// Sumber referensi SENGAJA kosong: menunggu daftar dari klien. Jangan diisi dengan karangan.
-export const TENTANG = { sumber: [] };
+// ---------- Tentang media ---------- dipakai di Fase 6
+// materi: buku/situs rujukan pelajaran. SENGAJA kosong: menunggu daftar dari klien. Jangan diisi karangan.
+export const TENTANG = {
+  materi: [],
+  model: [
+    { nama: 'Kerongkongan', sumber: 'Mint (mint.gg)', lisensi: 'CC0 1.0', tautan: 'https://mint.gg/free-3d-models/human-esophagus' }, // sudah dicek 23 Des 2026
+    { nama: 'Mulut', sumber: 'Mint (mint.gg)', lisensi: '[PERLU DICEK]', tautan: 'https://mint.gg/free-3d-models/anatomical-human-mouth' },
+    { nama: 'Lambung', sumber: 'Mint (mint.gg)', lisensi: '[PERLU DICEK]', tautan: 'https://mint.gg/free-3d-models/anatomical-human-stomach' },
+    { nama: 'Kantung empedu', sumber: 'Mint (mint.gg)', lisensi: '[PERLU DICEK]', tautan: 'https://mint.gg/free-3d-models/anatomical-human-gallbladder' },
+    { nama: 'Hati, pankreas, dan usus', sumber: '[PERLU DICEK]', lisensi: '[PERLU DICEK]', tautan: '' }
+  ]
+};
 
 // ---------- Soal kuis ----------                                      // [DRAF, BRIEF 7.4] dipakai di Fase 5
 // benar = nomor urut jawaban yang benar, dihitung dari 0.

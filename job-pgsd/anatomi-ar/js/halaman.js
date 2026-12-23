@@ -13,7 +13,7 @@ export function kepala({ nama, judul }) {
   return `
     <a class="kapsul biru kecil" href="#/beranda">${ikon('rumah')}<span>${TEKS.tombol.beranda}</span></a>
     <p class="papan">${judul}</p>
-    <span class="tempat-suara"></span>`; // tombol suara menyusul di Fase 6
+    <span></span>`; // kolom kanan kosong supaya judul tetap di tengah
 }
 
 export function beranda() {
@@ -85,9 +85,33 @@ export function materi(kartu) {
         <h1 class="pita">${kartu.judul}</h1>
         <div class="panggung">${gambarKartu(kartu)}</div>
         <div class="kotak"><p class="ringkas">${kartu.ringkas}</p><h2>${TEKS.disiapkan.judul}</h2><p>${TEKS.disiapkan.lainnya}</p></div>
+        ${kartu.id === 'sistem' ? kotakAR() : ''}
       </article>
-      ${navigasi(kartu)}`
+      ${navigasi(kartu)}`,
+    pasang: pasangKotakAR
   };
+}
+
+// Kotak dua tombol: AR kamera dengan model lengkap, dan AR kartu
+const kotakAR = () => `
+  <div class="kotak kotak-ar">
+    <p>${TEKS.ar.pengantar}</p>
+    <button type="button" class="kapsul kuning" data-ar="kamera">${ikon('ar')}${TEKS.ar.tombol}</button>
+    <p>${TEKS.ar.pengantarKartu}</p>
+    <button type="button" class="kapsul biru" data-ar="kartu">${ikon('kartu')}${TEKS.ar.tombolKartu}</button>
+  </div>`;
+
+function pasangKotakAR(el) {
+  const kotak = el.querySelector('.kotak-ar');
+  if (!kotak) return;
+  let ar = null; // dimuat lebih dulu, karena WebXR harus dimulai langsung dari ketukan
+  const siap = import('./ar.js').then((m) => (ar = m));
+  siap.catch(() => {});
+  const buka = (m, jenis) => (jenis === 'kartu' ? m.bukaKartu() : m.bukaAR(['sistem']));
+  kotak.querySelectorAll('[data-ar]').forEach((b) => {
+    b.onclick = () => (ar ? buka(ar, b.dataset.ar) : siap.then((m) => buka(m, b.dataset.ar)).catch(console.error));
+  });
+  this.lepas = () => ar?.tutupPaksa();
 }
 
 // KERANGKA. Diisi di Fase 6.
@@ -98,7 +122,9 @@ export function lainnya(h) {
       <article class="materi biru satu">
         <h1 class="pita">${h.judul}</h1>
         <div class="kotak"><h2>${TEKS.disiapkan.judul}</h2><p>${TEKS.disiapkan.lainnya}</p></div>
+        ${h.id === 'petunjuk' ? kotakAR() : ''}
       </article>
-      <nav class="navigasi"><a class="kapsul putih" href="#/menu">${ikon('kisi')}${TEKS.tombol.menu}</a></nav>`
+      <nav class="navigasi"><a class="kapsul putih" href="#/menu">${ikon('kisi')}${TEKS.tombol.menu}</a></nav>`,
+    pasang: pasangKotakAR
   };
 }

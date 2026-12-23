@@ -15,6 +15,7 @@ export function htmlOrgan(kartu) {
           <img class="poster" alt="">
           <div class="wadah3d"></div>
           <p class="muat" role="status"></p>
+          <button type="button" class="tombol-ar">${ikon('ar')}${TEKS.ar.tombol}</button>
           <div class="alat-viewer">
             <button type="button" data-alat="besar" aria-label="${T.perbesar}">${ikon('tambah')}</button>
             <button type="button" data-alat="kecil" aria-label="${T.perkecil}">${ikon('kurang')}</button>
@@ -34,8 +35,8 @@ export function pasangOrgan(el, kartu) {
   let kunci, tab = BAGIAN_MATERI[0].kunci, dipilih = -1, viewer = null, tutup = false;
 
   function isiTab(o) {
-    if (tab === 'cara_menjaga') return `<ul class="daftar">${o.cara_menjaga.map((x) => `<li>${x}</li>`).join('')}</ul>`;
-    if (tab === 'penyakit') return `<ul class="daftar">${o.penyakit.map((p) => `<li>${p.arti.replace(p.nama, `<b>${p.nama}</b>`)}</li>`).join('')}</ul>`;
+    if (tab === 'cara_menjaga') return `<ol class="daftar">${o.cara_menjaga.map((x) => `<li>${x}</li>`).join('')}</ol>`;
+    if (tab === 'penyakit') return `<ol class="daftar">${o.penyakit.map((p) => `<li><span>${p.arti.replace(p.nama, `<b>${p.nama}</b>`)}</span></li>`).join('')}</ol>`;
     return `<p>${o[tab]}</p>`;
   }
 
@@ -117,7 +118,19 @@ export function pasangOrgan(el, kartu) {
     tab = BAGIAN_MATERI[(n + langkah + BAGIAN_MATERI.length) % BAGIAN_MATERI.length].kunci;
     gambarKanan(true);
   });
+
+  // Modul AR dimuat lebih dulu: WebXR harus dimulai langsung dari ketukan tombol
+  let ar = null;
+  const arSiap = import('./ar.js').then((m) => (ar = m));
+  arSiap.catch(() => {});
+  const bukaAR = (m) => m.bukaAR(kartu.organ, {
+    mulai: kunci,
+    saatBuka: () => viewer?.jeda(true),   // satu organ di dua layar sekaligus terlalu berat untuk HP
+    saatTutup: () => viewer?.jeda(false)
+  });
+  $('.tombol-ar').onclick = () => (ar ? bukaAR(ar) : arSiap.then(bukaAR).catch(console.error));
+
   ganti(kartu.organ[0]);
   if (new URLSearchParams(location.search).has('uji')) window.__viewer = () => viewer;
-  return () => { tutup = true; viewer?.lepas(); };
+  return () => { tutup = true; ar?.tutupPaksa(); viewer?.lepas(); };
 }

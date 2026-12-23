@@ -3,6 +3,9 @@
 
 const IKON = {
   rumah: '<path d="M12 3 2.5 11.2a1 1 0 0 0 .7 1.8H5v6.5A1.5 1.5 0 0 0 6.5 21H10v-5.500h4V21h3.500a1.5 1.5 0 0 0 1.5-1.500V13h1.800a1 1 0 0 0 .7-1.800z" fill="currentColor"/>',
+  ar: '<path d="M4 8V5.500A1.5 1.5 0 0 1 5.5 4H8M16 4h2.500A1.5 1.5 0 0 1 20 5.500V8M20 16v2.500a1.5 1.5 0 0 1-1.5 1.500H16M8 20H5.500A1.5 1.5 0 0 1 4 18.500V16"/><path d="m12 7.5 4 2.200v4.600l-4 2.2-4-2.200V9.700zM8 9.700l4 2.3 4-2.300M12 12v4.5" stroke-width="2"/>',
+  kartu: '<rect x="5" y="3" width="14" height="18" rx="3"/><circle cx="12" cy="10" r="2.5"/><path d="M9 16.500h6"/>',
+  label: '<path d="M4 5h9l7 7-7 7H4z"/><path d="M8.5 12v.01"/>',
   tambah: '<path d="M12 5v14M5 12h14"/>',
   kurang: '<path d="M5 12h14"/>',
   silang: '<path d="m6 6 12 12M18 6 6 18"/>',
