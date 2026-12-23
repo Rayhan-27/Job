@@ -1,0 +1,2884 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Sistem Pencernaan Manusia 3D AR</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Import Map untuk Three.js r160 & Addons -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+        "mindar-image-three": "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-three.prod.js"
+      }
+    }
+  </script>
+
+  <!-- Google model-viewer untuk mode AR kamera (Android Scene Viewer / WebXR, iOS Quick Look) -->
+  <script type="module" src="https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"></script>
+
+
+  <style>
+    /* ===== AR KAMERA INTERAKTIF ===== */
+    #arcam{display:none;position:fixed;inset:0;z-index:110;background:radial-gradient(circle at 50% 40%,#121b30 0%,#05070d 100%);overflow:hidden;touch-action:none;color:#f1f5f9}
+    #arcam.open{display:block}
+    #arcam-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+    #arcam-canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block}
+    #arcam-lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+    #arcam-pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+    .arcam-label{position:absolute;top:0;transform:translateY(-50%);max-width:132px;padding:3px 8px;border-radius:8px;font-size:10px;font-weight:600;line-height:1.25;color:#fff;background:rgba(8,12,22,.82);border:1px solid rgba(255,255,255,.22);pointer-events:auto;cursor:pointer;white-space:normal;transition:opacity .2s}
+    .arcam-label.active{background:linear-gradient(135deg,#ff6b5b,#e11d48);border-color:#fff}
+    .arcam-label.dim{opacity:.3}
+    .arcam-line{stroke:rgba(255,255,255,.7);stroke-width:1;fill:none}
+    .arcam-line.active{stroke:#ff6b5b;stroke-width:1.5}
+    .arcam-line.dim{opacity:.2}
+    .arcam-top{position:absolute;top:0;left:0;right:0;padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 0;pointer-events:none}
+    .arcam-top > *{pointer-events:auto}
+    .arcam-bar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+    .arcam-btn{padding:8px 14px;border-radius:12px;font-size:12px;font-weight:600;color:#fff;background:rgba(8,12,22,.78);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+    .arcam-title{padding:6px 12px;border-radius:12px;background:rgba(8,12,22,.78);border:1px solid rgba(255,255,255,.2);text-align:right;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+    .arcam-chips{display:flex;gap:8px;overflow-x:auto;padding:10px 0 4px;scrollbar-width:none}
+    .arcam-chips::-webkit-scrollbar{display:none}
+    .arcam-chip{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;width:62px;padding:7px 4px;border-radius:14px;font-size:10px;font-weight:600;color:#e2e8f0;background:rgba(8,12,22,.78);border:1.5px solid rgba(255,255,255,.2)}
+    .arcam-chip svg{width:20px;height:20px}
+    .arcam-chip.active{color:#fff;border-color:#ff6b5b;background:linear-gradient(135deg,rgba(255,107,91,.55),rgba(225,29,72,.5))}
+    .arcam-side{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 132px);display:flex;flex-direction:column;gap:8px}
+    .arcam-round{width:42px;height:42px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:#fff;background:rgba(8,12,22,.78);border:1px solid rgba(255,255,255,.22)}
+    .arcam-round.on{background:linear-gradient(135deg,#ff6b5b,#e11d48);border-color:#fff}
+    #arcam-note{position:absolute;left:12px;right:70px;top:calc(env(safe-area-inset-top,0px) + 132px);font-size:11px;line-height:1.4;color:#fde68a;background:rgba(8,12,22,.82);border:1px solid rgba(253,230,138,.4);border-radius:10px;padding:8px 10px;display:none}
+    #arcam-sheet{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);max-height:40vh;display:flex;flex-direction:column;border-radius:20px;padding:6px 14px 10px;background:rgba(8,12,22,.9);border:1px solid rgba(255,255,255,.14);box-shadow:0 -10px 40px rgba(0,0,0,.5);backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px)}
+    #arcam-sheet-handle{width:100%;padding:6px 0 4px;display:flex;justify-content:center}
+    #arcam-sheet-handle span{width:40px;height:4px;border-radius:9999px;background:rgba(255,255,255,.35)}
+    #arcam-sheet-body{overflow-y:auto;font-size:12px;line-height:1.55;color:#cbd5e1;padding-top:6px;min-height:0}
+    #arcam-sheet.collapsed #arcam-sheet-body,#arcam-sheet.collapsed #arcam-sheet-foot{display:none}
+    #arcam-sheet-body ul{margin:6px 0 0;padding-left:16px}
+    #arcam-sheet-body li{margin-bottom:3px}
+    #arcam-pins{z-index:1}
+    #arcam-lines{z-index:1}
+    .arcam-top,.arcam-side,#arcam-note,#arcam-sheet,#arcam-info{z-index:20}
+    #arcam-sheet.closed{display:none}
+    #arcam-sheet-close{position:absolute;top:8px;right:8px;width:32px;height:32px;border-radius:9999px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.2)}
+    #arcam-info{position:absolute;left:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);display:none}
+    #arcam-info.show{display:block}
+    #arcam.xr{background:transparent}
+    #arcam.xr #arcam-video{display:none}
+    #arcam.xr #arcam-canvas{opacity:0}
+    #arcam.xr #arcam-floor{display:none}
+    .arcam-tag{display:inline-block;margin-bottom:6px;padding:2px 8px;border-radius:9999px;font-size:10px;font-family:'JetBrains Mono',monospace;color:#7dd3fc;background:rgba(56,189,248,.12);border:1px solid rgba(56,189,248,.3)}
+    .arcam-nav{display:flex;gap:8px;margin-top:10px}
+    .arcam-nav button{flex:1;padding:8px;border-radius:10px;font-size:11px;font-weight:600;color:#fff;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15)}
+    #arcam-sheet-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:8px;font-size:10px;color:#94a3b8}
+    #arcam-sheet-foot button{font-size:10px;color:#7dd3fc;text-decoration:underline;white-space:nowrap}
+  </style>
+
+  <style>
+    #ar-overlay { display:none; position:fixed; inset:0; z-index:100; background:radial-gradient(circle at 50% 40%, #121b30 0%, #05070d 100%); flex-direction:column; }
+    #ar-overlay.open { display:flex; }
+    #ar-viewer { flex:1; width:100%; min-height:0; --poster-color:transparent; background:transparent; }
+    .ar-launch-btn { padding:14px 28px; border-radius:16px; border:0; font-weight:700; font-size:15px; color:#fff;
+      background:linear-gradient(135deg,#ff6b5b 0%,#e11d48 100%); box-shadow:0 10px 30px rgba(255,107,91,.45); }
+  </style>
+
+  <style>
+    :root {
+      --bg-obsidian: #05070d;
+      --bg-navy: #0b1120;
+      --glass-bg: rgba(11, 16, 28, 0.72);
+      --glass-bg-strong: rgba(8, 12, 22, 0.86);
+      --glass-border: rgba(255, 255, 255, 0.11);
+      --glass-border-glow: rgba(255, 107, 91, 0.38);
+      --accent-coral: #ff6b5b;
+      --accent-cyan: #38bdf8;
+      --accent-emerald: #10b981;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: radial-gradient(circle at 42% 45%, #121b30 0%, #070b14 52%, #030408 100%);
+      color: #f1f5f9;
+      user-select: none;
+    }
+
+    .font-mono-latin {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    /* Dark Museum Medical Glassmorphism */
+    .glass-panel {
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .glass-panel-strong {
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(22px) saturate(150%);
+      -webkit-backdrop-filter: blur(22px) saturate(150%);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.68), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+    }
+
+    /* Custom Scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.02);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: rgba(255, 107, 91, 0.5);
+    }
+
+    /* Hide scrollbar for horizontal organ strip while keeping scrollability */
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    /* 3D Projected Hotspot Pins */
+    .hotspot-pin {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 32px;
+      height: 32px;
+      margin-left: -16px;
+      margin-top: -16px;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffffff;
+      background: rgba(12, 18, 32, 0.85);
+      border: 1.5px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.65), 0 0 12px rgba(56, 189, 248, 0.35);
+      cursor: pointer;
+      transition: opacity 0.25s ease, background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+      will-change: transform, opacity;
+      z-index: 15;
+    }
+
+    .hotspot-pin::before {
+      content: '';
+      position: absolute;
+      inset: -5px;
+      border-radius: 9999px;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      animation: pinPulse 2.4s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+      pointer-events: none;
+    }
+
+    .hotspot-pin:hover {
+      background: #0284c7;
+      border-color: #ffffff;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.85);
+      z-index: 25;
+    }
+
+    .hotspot-pin.active {
+      background: linear-gradient(135deg, #ff6b5b 0%, #e11d48 100%);
+      border-color: #fff;
+      box-shadow: 0 0 24px rgba(255, 107, 91, 0.9);
+      z-index: 30;
+    }
+
+    .hotspot-pin.active::before {
+      border-color: rgba(255, 107, 91, 0.75);
+    }
+
+    .hotspot-pin.occluded {
+      opacity: 0.26 !important;
+      border-color: rgba(148, 163, 184, 0.35);
+      box-shadow: none;
+    }
+
+    .hotspot-pin.occluded::before {
+      animation: none;
+      opacity: 0;
+    }
+
+    .hotspot-pin.quiz-correct {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%) !important;
+      border-color: #ecfdf5 !important;
+      box-shadow: 0 0 26px rgba(16, 185, 129, 0.95) !important;
+    }
+
+    .hotspot-pin.quiz-wrong {
+      background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%) !important;
+      border-color: #fef2f2 !important;
+      animation: pinShake 0.4s ease;
+    }
+
+    .hotspot-tooltip {
+      position: absolute;
+      bottom: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px);
+      white-space: nowrap;
+      padding: 4px 10px;
+      border-radius: 8px;
+      background: rgba(8, 12, 22, 0.92);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 11px;
+      font-weight: 500;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+    }
+
+    .hotspot-pin:hover .hotspot-tooltip,
+    .hotspot-pin.active .hotspot-tooltip {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @keyframes pinPulse {
+      0% { transform: scale(0.95); opacity: 0.8; }
+      70% { transform: scale(1.45); opacity: 0; }
+      100% { transform: scale(1.45); opacity: 0; }
+    }
+
+    @keyframes pinShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-5px); }
+      75% { transform: translateX(5px); }
+    }
+
+    /* Range Slider Styling */
+    input[type="range"].medical-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 5px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      outline: none;
+      cursor: pointer;
+    }
+
+    input[type="range"].medical-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      background: #ff6b5b;
+      border: 2px solid #ffffff;
+      box-shadow: 0 0 10px rgba(255, 107, 91, 0.8);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+
+    input[type="range"].medical-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.18);
+    }
+
+    /* Subtle Museum Vignette Overlay */
+    .museum-vignette {
+      background: radial-gradient(circle at 50% 50%, transparent 55%, rgba(2, 4, 9, 0.72) 100%);
+      pointer-events: none;
+    }
+  </style>
+</head>
+<body class="relative w-full h-full overflow-hidden">
+
+  <!-- 3D WebGL Canvas Container -->
+  <div id="canvas-container" class="fixed inset-0 w-full h-full z-0"></div>
+
+  <!-- Vignette Atmosfer Museum -->
+  <div class="fixed inset-0 museum-vignette z-[1]"></div>
+
+  <!-- Layer Proyeksi Pin Hotspot 2D -->
+  <div id="hotspot-layer" class="fixed inset-0 pointer-events-none z-10 overflow-hidden"></div>
+
+  <!-- Indikator Loading Glassmorphic -->
+  <div id="loading-overlay" class="fixed inset-0 z-50 flex items-center justify-center bg-[#04060c]/80 backdrop-blur-md transition-opacity duration-300">
+    <div class="glass-panel-strong rounded-2xl p-6 sm:p-7 max-w-xs w-[88%] text-center border border-white/15">
+      <div class="relative w-14 h-14 mx-auto mb-4 flex items-center justify-center">
+        <div class="absolute inset-0 rounded-full border-2 border-sky-400/25"></div>
+        <div class="absolute inset-0 rounded-full border-2 border-t-[#ff6b5b] border-r-sky-400 animate-spin"></div>
+        <svg class="w-6 h-6 text-[#ff6b5b] animate-pulse" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+        </svg>
+      </div>
+      <p class="text-[11px] font-mono-latin uppercase tracking-[0.2em] text-sky-400 mb-1">Memuat Spesimen 3D</p>
+      <h3 id="loading-organ-name" class="text-base font-semibold text-white mb-1">Sistem Pencernaan</h3>
+      <p id="loading-status-text" class="text-xs text-slate-400 mb-3">Mendekode geometri Meshopt GLB...</p>
+      <div class="w-full h-1.5 bg-white/10 rounded-full overflow-hidden">
+        <div id="loading-progress-bar" class="h-full bg-gradient-to-r from-sky-400 to-[#ff6b5b] rounded-full transition-all duration-200" style="width: 25%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifikasi Non-Blocking (Pengganti alert) -->
+  <div id="toast-banner" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300">
+    <div class="glass-panel-strong px-4 py-2 rounded-full text-xs font-medium text-slate-100 border border-white/15 flex items-center gap-2 shadow-xl">
+      <span class="w-2 h-2 rounded-full bg-[#ff6b5b]"></span>
+      <span id="toast-message">Pesan sistem</span>
+    </div>
+  </div>
+
+  <!-- HEADER & NAVIGASI 9 ORGAN -->
+  <header class="fixed top-0 left-0 right-0 z-30 p-3 sm:p-4 pointer-events-none">
+    <div class="max-w-[1600px] mx-auto flex flex-col gap-2.5">
+      <!-- Bar Atas: Judul Museum & Status Spesimen -->
+      <div class="flex items-center justify-between gap-3">
+        <div class="glass-panel rounded-2xl px-3.5 py-2.5 sm:px-4 sm:py-2.5 flex items-center gap-3 pointer-events-auto">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-[#ff6b5b]/25 to-sky-500/20 border border-white/15 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5 text-[#ff6b5b]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v18m0-18c-3.5 0-6 2.5-6 6 0 2.2 1.2 4.1 3 5.2V19a2 2 0 002 2h2a2 2 0 002-2v-4.8c1.8-1.1 3-3 3-5.2 0-3.5-2.5-6-6-6z" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-sm sm:text-base font-bold tracking-tight text-white leading-tight">Atlas Anatomi Manusia 3D</h1>
+              <span class="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-mono-latin bg-sky-500/15 text-sky-300 border border-sky-400/25">MUSEUM EDISI DIGITAL</span>
+            </div>
+            <p class="text-[11px] text-slate-400 flex items-center gap-1.5">
+              <span>Spesimen Aktif:</span>
+              <span id="header-active-organ" class="text-slate-200 font-medium">Sistem</span>
+              <span class="text-slate-600">•</span>
+              <span id="header-active-latin" class="font-mono-latin italic text-[#ff8e82]">Systema Digestorium</span>
+            </p>
+          </div>
+        </div>
+
+        <!-- Tombol Toggle Panel Edukasi (Mobile & Tablet) -->
+        <button id="mobile-panel-toggle" class="lg:hidden glass-panel rounded-2xl px-3.5 py-2.5 text-xs font-semibold text-white flex items-center gap-2 pointer-events-auto active:scale-95 transition">
+          <svg class="w-4 h-4 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+          </svg>
+          <span>Panel Edukasi</span>
+        </button>
+      </div>
+
+      <!-- Bar Navigasi 9 Organ -->
+      <nav aria-label="Pilih Organ Anatomi" class="pointer-events-auto lg:max-w-[calc(100%-410px)]">
+        <div id="organ-selector-bar" class="glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+          <!-- Diisi dinamis oleh JS -->
+        </div>
+      </nav>
+    </div>
+  </header>
+
+  <!-- KARTU DETAIL STRUKTUR AKTIF (Muncul saat Pin 3D diklik) -->
+  <aside id="structure-detail-card" class="fixed left-3 sm:left-4 bottom-24 sm:bottom-24 z-25 w-[calc(100%-24px)] sm:w-[360px] glass-panel-strong rounded-2xl p-4 transition-all duration-300 opacity-0 translate-y-4 pointer-events-none">
+    <div class="flex items-start justify-between gap-2 mb-2">
+      <div class="flex items-center gap-2.5">
+        <span id="detail-pin-badge" class="w-7 h-7 rounded-full bg-gradient-to-br from-[#ff6b5b] to-rose-600 text-white font-mono-latin text-xs font-bold flex items-center justify-center shrink-0 shadow-md">1</span>
+        <div>
+          <h3 id="detail-struct-name" class="text-sm font-bold text-white leading-snug">Nama Struktur</h3>
+          <p id="detail-struct-latin" class="text-[11px] font-mono-latin italic text-sky-300">Terminologia Anatomica</p>
+        </div>
+      </div>
+      <button id="detail-close-btn" aria-label="Tutup detail struktur" class="w-7 h-7 rounded-lg bg-white/5 hover:bg-white/15 text-slate-400 hover:text-white flex items-center justify-center transition">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <p id="detail-struct-desc" class="text-xs text-slate-300 leading-relaxed mb-3">
+      Deskripsi fisiologis struktur anatomi akan tampil di sini.
+    </p>
+    <div class="flex items-center justify-between pt-2 border-t border-white/10 text-[11px]">
+      <span id="detail-struct-region" class="font-mono-latin text-slate-400">Regio Anatomica</span>
+      <div class="flex items-center gap-1.5">
+        <button id="detail-prev-pin" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 transition">← Sebelumnya</button>
+        <button id="detail-next-pin" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/15 text-slate-200 transition">Berikutnya →</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- PANEL EDUKASI & MODE KUIS DI KANAN -->
+  <aside id="education-drawer" class="fixed top-[122px] lg:top-4 right-3 sm:right-4 bottom-24 lg:bottom-24 z-30 w-[calc(100%-24px)] sm:w-[390px] glass-panel-strong rounded-2xl flex flex-col overflow-hidden transition-transform duration-300 translate-x-[110%] lg:translate-x-0">
+    <!-- Header Tab Panel -->
+    <div class="p-2.5 border-b border-white/10 shrink-0">
+      <div class="grid grid-cols-3 gap-1 bg-black/35 p-1 rounded-xl">
+        <button data-tab="struktur" class="edu-tab-btn active py-2 px-2 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 bg-white/12 text-white shadow">
+          <span>Struktur & Fungsi</span>
+        </button>
+        <button data-tab="klinis" class="edu-tab-btn py-2 px-2 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-white">
+          <span>Kondisi Klinis</span>
+        </button>
+        <button data-tab="kuis" class="edu-tab-btn py-2 px-2 rounded-lg text-[11px] sm:text-xs font-semibold transition flex items-center justify-center gap-1.5 text-slate-400 hover:text-white">
+          <span>Kuis Interaktif</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Konten Tab (Scrollable) -->
+    <div id="edu-tab-content" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
+      <!-- Konten dirender dinamis oleh JavaScript -->
+    </div>
+  </aside>
+
+  <!-- TOOLBAR KONTROL 3D DI BAWAH -->
+  <footer class="fixed bottom-3 sm:bottom-4 left-3 sm:left-4 right-3 sm:right-4 z-30 pointer-events-none">
+    <div class="max-w-[1600px] mx-auto flex flex-col items-start lg:max-w-[calc(100%-410px)]">
+      <!-- Sub-panel Slider Cross-Section (Muncul saat Cross-Section aktif) -->
+      <div id="cross-section-controls" class="hidden glass-panel-strong rounded-2xl px-4 py-2.5 mb-2 pointer-events-auto flex flex-wrap items-center gap-3 w-full sm:w-auto border border-[#ff6b5b]/35">
+        <div class="flex items-center gap-1.5">
+          <span class="w-2 h-2 rounded-full bg-[#ff6b5b] animate-pulse"></span>
+          <span class="text-[11px] font-semibold text-white">Bidang Irisan:</span>
+        </div>
+        <div class="flex items-center gap-1 bg-black/40 p-0.5 rounded-lg border border-white/10">
+          <button data-axis="y" class="clip-axis-btn px-2 py-0.5 rounded text-[10px] font-mono-latin font-semibold bg-[#ff6b5b] text-white">Transversal (Y)</button>
+          <button data-axis="x" class="clip-axis-btn px-2 py-0.5 rounded text-[10px] font-mono-latin font-semibold text-slate-300 hover:text-white">Sagital (X)</button>
+          <button data-axis="z" class="clip-axis-btn px-2 py-0.5 rounded text-[10px] font-mono-latin font-semibold text-slate-300 hover:text-white">Koronal (Z)</button>
+        </div>
+        <div class="flex items-center gap-2 flex-1 sm:w-44">
+          <input id="clip-slider" type="range" min="-2.1" max="2.1" step="0.02" value="0.15" class="medical-slider w-full" />
+          <span id="clip-value-label" class="text-[11px] font-mono-latin text-slate-300 w-10 text-right">+0.15</span>
+        </div>
+      </div>
+
+      <!-- Bar Tombol Kontrol Utama -->
+      <div class="glass-panel rounded-2xl p-1.5 flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full pointer-events-auto">
+        <!-- Cross-Section -->
+        <button id="btn-cross-section" class="tool-btn px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:bg-white/10 transition flex items-center gap-2 shrink-0" title="Irisan Melintang 3D Real-time">
+          <svg class="w-4 h-4 text-[#ff6b5b]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.121 14.121L19 19m-7-7l7-7m-7 7l-2.879 2.879M12 12L9.121 9.121m0 5.758a3 3 0 10-4.243 4.243 3 3 0 004.243-4.243zm0-5.758a3 3 0 10-4.243-4.243 3 3 0 004.243 4.243z" />
+          </svg>
+          <span>Cross-Section</span>
+        </button>
+
+        <!-- Mode X-Ray -->
+        <button id="btn-xray" class="tool-btn px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:bg-white/10 transition flex items-center gap-2 shrink-0" title="Mode X-Ray Transparan">
+          <svg class="w-4 h-4 text-sky-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+          </svg>
+          <span>X-Ray</span>
+        </button>
+
+        <!-- Mode Wireframe -->
+        <button id="btn-wireframe" class="tool-btn px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:bg-white/10 transition flex items-center gap-2 shrink-0" title="Mode Jaring Poligon (Wireframe)">
+          <svg class="w-4 h-4 text-indigo-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 16V8a2 2 0 00-1-1.73l-7-4a2 2 0 00-2 0l-7 4A2 2 0 003 8v8a2 2 0 001 1.73l7 4a2 2 0 002 0l7-4A2 2 0 0021 16z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.27 6.96L12 12.01l8.73-5.05M12 22.08V12" />
+          </svg>
+          <span>Wireframe</span>
+        </button>
+
+        <!-- Auto-Rotate -->
+        <button id="btn-autorotate" class="tool-btn px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:bg-white/10 transition flex items-center gap-2 shrink-0" title="Rotasi Otomatis Spesimen">
+          <svg class="w-4 h-4 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Auto-Rotate</span>
+        </button>
+
+        <div class="w-px h-6 bg-white/10 mx-0.5 shrink-0"></div>
+
+        <!-- Reset Kamera -->
+        <button id="btn-reset-camera" class="px-3 py-2 rounded-xl text-xs font-medium text-slate-200 hover:bg-white/10 active:scale-95 transition flex items-center gap-2 shrink-0" title="Kembalikan Posisi Kamera Semula">
+          <svg class="w-4 h-4 text-amber-300" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
+          </svg>
+          <span>Reset Kamera</span>
+        </button>
+
+      </div>
+    </div>
+  </footer>
+
+  <!-- Tombol AR Melayang (selalu terjangkau di HP) -->
+  <button id="btn-open-ar" class="fixed right-3 sm:right-4 top-[46%] -translate-y-1/2 z-[28] w-14 h-14 rounded-full flex flex-col items-center justify-center gap-0.5 text-white bg-gradient-to-br from-[#ff6b5b] to-rose-600 border border-white/30 shadow-[0_8px_28px_rgba(255,107,91,0.55)] active:scale-95 transition" title="Tampilkan organ di dunia nyata lewat kamera" aria-label="Lihat di AR">
+    <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
+      <path stroke-linecap="round" stroke-linejoin="round" d="M3 7V5a2 2 0 012-2h2M17 3h2a2 2 0 012 2v2M21 17v2a2 2 0 01-2 2h-2M7 21H5a2 2 0 01-2-2v-2M12 8l4 2.2v4.6L12 17l-4-2.2v-4.6L12 8z" />
+    </svg>
+    <span class="text-[10px] font-bold leading-none">AR</span>
+  </button>
+
+  <button id="btn-open-card" type="button" class="fixed right-3 sm:right-4 top-[46%] mt-12 z-[28] w-14 h-14 rounded-full flex flex-col items-center justify-center text-white" style="background:#0ea5e9;box-shadow:0 6px 18px rgba(14,165,233,.45)">
+    <span style="font-size:18px;line-height:1">🪪</span><span class="text-[10px] font-bold leading-none mt-0.5">Kartu</span>
+  </button>
+
+  <div id="cardar" style="display:none;position:fixed;inset:0;z-index:70;background:#000">
+    <div id="cardar-view" style="position:absolute;inset:0;overflow:hidden"></div>
+    <button id="cardar-close" type="button" style="position:absolute;z-index:3;top:calc(env(safe-area-inset-top,0px) + 12px);left:12px;padding:10px 14px;border-radius:12px;background:rgba(0,0,0,.55);color:#fff;font-weight:700;font-size:13px;border:1px solid rgba(255,255,255,.25)">✕ Tutup</button>
+    <div id="cardar-hint" style="position:absolute;z-index:3;left:12px;right:12px;top:50%;transform:translateY(-50%);text-align:center;color:#fff;font-weight:600;font-size:15px;padding:14px;border-radius:14px;background:rgba(0,0,0,.55)">Menyiapkan kamera...</div>
+    <button class="journey-btn" type="button" style="display:none;position:absolute;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 22px);padding:14px 22px;border-radius:9999px;background:#ffd23f;color:#111827;font-weight:800;font-size:15px;white-space:nowrap">▶ Mulai Makan</button>
+    <div class="journey-caption" style="display:none;position:absolute;z-index:3;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);padding:10px 12px;border-radius:12px;background:#ffd23f;color:#111827;font-size:14px;font-weight:700;text-align:center;pointer-events:none"></div>
+  </div>
+
+  <button class="journey-btn" type="button" style="display:none;position:fixed;z-index:28;left:12px;top:46%;padding:12px 16px;border-radius:9999px;background:#ffd23f;color:#111827;font-weight:700;font-size:13px">▶ Mulai Makan</button>
+  <div class="journey-caption" style="display:none;position:fixed;z-index:28;left:12px;right:12px;margin:auto;max-width:420px;bottom:96px;padding:10px 12px;border-radius:12px;background:#ffd23f;color:#111827;font-size:13px;font-weight:700;text-align:center;pointer-events:none"></div>
+
+  <!-- AR KAMERA INTERAKTIF (kamera + organ 3D + penjelasan) -->
+  <div id="arcam" role="dialog" aria-modal="true" aria-label="AR Kamera dengan penjelasan">
+    <video id="arcam-video" playsinline muted autoplay></video>
+    <canvas id="arcam-canvas"></canvas>
+    <svg id="arcam-lines"></svg>
+    <div id="arcam-pins"></div>
+
+    <div class="arcam-top">
+      <div class="arcam-bar">
+        <button id="arcam-close" class="arcam-btn" type="button">✕ Tutup</button>
+        <div class="arcam-title">
+          <div id="arcam-name" style="font-size:14px;font-weight:700;line-height:1.2">Sistem</div>
+          <div id="arcam-latin" style="font-size:10px;font-style:italic;color:#7dd3fc;font-family:'JetBrains Mono',monospace">Systema Digestorium</div>
+        </div>
+      </div>
+      <div id="arcam-chips" class="arcam-chips"></div>
+    </div>
+
+    <div class="arcam-side">
+      <button id="arcam-toggle-labels" class="arcam-round on" type="button" title="Tampilkan/sembunyikan label">Label</button>
+      <button id="arcam-toggle-rotate" class="arcam-round" type="button" title="Putar otomatis">Putar</button>
+      <button class="arcam-round on journey-btn" type="button" style="display:none">Makan ▶</button>
+      <button id="arcam-reset" class="arcam-round" type="button" title="Reset posisi">Reset</button>
+    </div>
+
+    <div id="arcam-note"></div>
+    <div class="journey-caption" style="display:none;position:absolute;z-index:21;left:12px;right:12px;bottom:70px;padding:10px 12px;border-radius:12px;background:#ffd23f;color:#111827;font-size:13px;font-weight:700;text-align:center;pointer-events:none"></div>
+
+    <button id="arcam-info" class="arcam-btn" type="button">ⓘ Penjelasan</button>
+
+    <div id="arcam-sheet">
+      <button id="arcam-sheet-handle" type="button" aria-label="Lipat atau buka panel"><span></span></button>
+      <button id="arcam-sheet-close" type="button" aria-label="Tutup penjelasan">✕</button>
+      <div style="padding-right:36px">
+        <div id="arcam-sheet-title" style="font-size:15px;font-weight:700;color:#fff;line-height:1.25"></div>
+        <div id="arcam-sheet-sub" style="font-size:10px;font-style:italic;color:#7dd3fc;font-family:'JetBrains Mono',monospace"></div>
+      </div>
+      <div id="arcam-sheet-body"></div>
+      <div id="arcam-sheet-foot">
+        <span>Seret: putar · Cubit: zoom · 2 jari geser: pindah</span>
+        <button id="arcam-floor" type="button">Mode lantai</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- OVERLAY MODE AR -->
+  <div id="ar-overlay" role="dialog" aria-modal="true" aria-label="Mode AR">
+    <div class="flex items-center justify-between px-4 py-3 shrink-0">
+      <div>
+        <div class="text-[10px] font-mono-latin tracking-widest text-slate-400 uppercase">Mode AR Kamera</div>
+        <div id="ar-organ-name" class="text-lg font-bold text-white">Sistem</div>
+      </div>
+      <button id="btn-close-ar" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-200 bg-white/10 hover:bg-white/20 active:scale-95 transition">Tutup</button>
+    </div>
+
+    <model-viewer id="ar-viewer"
+      alt="Model 3D organ"
+      ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor" ar-scale="auto"
+      camera-controls touch-action="pan-y" auto-rotate
+      shadow-intensity="1" exposure="1.1" interaction-prompt="none">
+      <button slot="ar-button" class="ar-launch-btn" style="position:absolute;left:50%;bottom:22px;transform:translateX(-50%);white-space:nowrap;">
+        📷 Aktifkan Kamera AR
+      </button>
+    </model-viewer>
+
+    <div class="px-5 pb-6 pt-2 text-center shrink-0">
+      <p id="ar-hint" class="text-xs text-slate-300 leading-relaxed">
+        Ketuk <b>Aktifkan Kamera AR</b>, arahkan HP ke lantai/meja, lalu tunggu organ muncul. Cubit dua jari untuk memperbesar/memperkecil.
+      </p>
+      <p id="ar-status" class="text-xs text-sky-300 mb-2">Memuat model AR…</p>
+      <p id="ar-unsupported" class="hidden text-xs text-amber-300 mt-2 leading-relaxed">
+        AR tidak tersedia di browser/perangkat ini. Gunakan <b>Chrome (Android)</b> atau <b>Safari (iPhone)</b>, dan buka lewat link https:// langsung (bukan dari dalam aplikasi Instagram/WhatsApp).
+      </p>
+    </div>
+  </div>
+
+  <!-- SCRIPT UTAMA: THREE.JS ENGINE & BASIS DATA ANATOMI -->
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+    import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+    // =========================================================================
+    // 1. KONFIGURASI KONSTANTA VISUAL & MODEL CDN
+    // =========================================================================
+    const MODEL_BASE_URL = 'models';
+    const CAMERA_FOV = 34;
+    const INITIAL_CAMERA_POS = new THREE.Vector3(0, 1.05, 8.2);
+    const INITIAL_CAMERA_TARGET = new THREE.Vector3(0, 0, 0);
+    const FIT_SIZE = 3.8;
+    const PEDESTAL_Y = -2.5;
+
+    // =========================================================================
+    // 2. BASIS DATA ENSIKLOPEDIA ANATOMI & KUIS (9 ORGAN LENGKAP)
+    // =========================================================================
+    const ORGANS_DATA = [
+      {"id": "system", "name": "Sistem", "latin": "Systema Digestorium", "system": "Sistem Pencernaan", "icon": "M12 3a2.5 2.5 0 110 5 2.5 2.5 0 010-5zM7 21v-8a3 3 0 013-3h4a3 3 0 013 3v8M10 14h4M10 17h4", "file": null, "summary": "Sistem pencernaan terdiri dari saluran cerna (mulut, kerongkongan, lambung, usus halus, usus besar, anus) dan organ pelengkap (kelenjar ludah, hati, kantung empedu, pankreas). Tekan \"Mulai Makan\" untuk melihat perjalanan makanan.", "functions": ["Ingesti: memasukkan makanan.", "Digesti: memecah makanan secara mekanik dan kimiawi.", "Absorpsi: menyerap zat gizi ke darah dan limfa.", "Defekasi: membuang sisa yang tidak tercerna."], "hotspots": [{"num": 1, "name": "Mulut", "latin": "Cavum Oris", "region": "Kepala", "dir": [0, 0, 1], "target": [0.0, 1.171, 0.0], "desc": "Makanan dikunyah dan dicampur air ludah. Enzim amilase mulai memecah pati."}, {"num": 2, "name": "Kerongkongan", "latin": "Esophagus", "region": "Dada", "dir": [0, 0, 1], "target": [0.088, 0.398, 0.0], "desc": "Saluran sekitar 25 cm yang mendorong makanan ke lambung dengan gerak peristaltik."}, {"num": 3, "name": "Hati", "latin": "Hepar", "region": "Perut kanan atas", "dir": [0, 0, 1], "target": [-0.309, -0.088, 0.0], "desc": "Menghasilkan empedu untuk membantu pencernaan lemak."}, {"num": 4, "name": "Lambung", "latin": "Gaster", "region": "Perut kiri atas", "dir": [0, 0, 1], "target": [0.309, -0.287, 0.0], "desc": "Mengaduk makanan dengan asam lambung dan pepsin menjadi bubur (kimus)."}, {"num": 5, "name": "Usus Halus", "latin": "Intestinum Tenue", "region": "Perut tengah", "dir": [0, 0, 1], "target": [0.0, -1.083, 0.0], "desc": "Tempat utama penyerapan zat gizi."}, {"num": 6, "name": "Usus Besar", "latin": "Intestinum Crassum", "region": "Perut tepi", "dir": [0, 0, 1], "target": [-0.42, -0.95, 0.0], "desc": "Menyerap air dan membentuk feses."}], "conditions": [{"name": "Diare", "latin": "Diarrhoea", "tag": "Penyerapan", "desc": "Feses encer dan sering karena air kurang terserap atau gerak usus terlalu cepat."}, {"name": "Sembelit", "latin": "Obstipatio", "tag": "Motilitas", "desc": "Feses keras dan sulit keluar, sering karena kurang serat dan cairan."}], "quiz": [{"question": "Klik organ tempat makanan diaduk dengan asam.", "answerNum": 4, "explanation": "Lambung menghasilkan asam klorida (HCl) dan pepsin."}, {"question": "Klik tempat utama penyerapan zat gizi.", "answerNum": 5, "explanation": "Usus halus punya vili yang memperluas permukaan serap."}]},
+      {"id": "mouth", "name": "Mulut", "latin": "Cavum Oris", "system": "Sistem Pencernaan", "icon": "M3 12c3-4 6-5 9-3 3-2 6-1 9 3-3 4-6 6-9 6s-6-2-9-6zM3 12h18", "file": "mouth", "summary": "Pintu masuk saluran pencernaan. Di sini terjadi pencernaan mekanik oleh gigi dan lidah serta pencernaan kimiawi oleh air ludah.", "functions": ["Gigi memotong dan menghaluskan makanan.", "Lidah mengaduk, mengecap, dan membentuk bolus.", "Air ludah membasahi makanan dan mengandung amilase (ptialin)."], "hotspots": [{"num": 1, "name": "Gigi", "latin": "Dentes", "region": "Lengkung rahang", "dir": [0, 0.35, 1], "target": [0, 0.35, 0], "desc": "Gigi seri memotong, taring merobek, geraham menggiling. Gigi dewasa berjumlah 32."}, {"num": 2, "name": "Lidah", "latin": "Lingua", "region": "Dasar mulut", "dir": [0, -0.1, 1], "target": [0, -0.2, 0], "desc": "Otot yang membantu mengunyah, menelan, dan mengecap rasa."}, {"num": 3, "name": "Kelenjar Ludah", "latin": "Glandulae Salivariae", "region": "Sekitar rongga mulut", "dir": [0.8, -0.2, 0.7], "target": [0.6, -0.4, 0], "desc": "Tiga pasang kelenjar besar: parotis, submandibula, dan sublingual."}], "conditions": [{"name": "Karies Gigi", "latin": "Caries Dentis", "tag": "Gigi", "desc": "Kerusakan email gigi oleh asam hasil fermentasi bakteri."}, {"name": "Sariawan", "latin": "Stomatitis", "tag": "Mukosa", "desc": "Peradangan atau luka pada selaput lendir mulut."}], "quiz": [{"question": "Klik bagian yang menghaluskan makanan secara mekanik.", "answerNum": 1, "explanation": "Gigi melakukan pencernaan mekanik."}, {"question": "Klik otot yang membentuk bolus.", "answerNum": 2, "explanation": "Lidah mengaduk makanan menjadi bolus."}]},
+      {"id": "esophagus", "name": "Kerongkongan", "latin": "Esophagus", "system": "Sistem Pencernaan", "icon": "M10 3c0 6 4 8 4 12v6M14 3c0 5 3 8 3 12v6", "file": "esophagus", "summary": "Saluran otot sepanjang kira-kira 25 cm yang menghubungkan faring dengan lambung. Tidak ada pencernaan kimiawi baru di sini.", "functions": ["Mendorong bolus ke lambung dengan gerak peristaltik.", "Katup bawah mencegah isi lambung naik kembali."], "hotspots": [{"num": 1, "name": "Bagian Atas", "latin": "Pars Cervicalis", "region": "Leher", "dir": [0, 0, 1], "target": [0, 1.4, 0], "desc": "Diawali sfingter atas yang membuka saat menelan."}, {"num": 2, "name": "Bagian Tengah", "latin": "Pars Thoracica", "region": "Dada", "dir": [0, 0, 1], "target": [0, 0, 0], "desc": "Otot melingkar dan memanjang berkontraksi bergantian (peristaltik)."}, {"num": 3, "name": "Sfingter Bawah", "latin": "Cardia", "region": "Batas lambung", "dir": [0, 0, 1], "target": [0, -1.5, 0], "desc": "Cincin otot yang menahan asam lambung agar tidak naik."}], "conditions": [{"name": "GERD", "latin": "Refluxus Gastroesophagealis", "tag": "Refluks", "desc": "Asam lambung naik ke kerongkongan karena katup bawah melemah."}], "quiz": [{"question": "Klik katup yang mencegah asam lambung naik.", "answerNum": 3, "explanation": "Sfingter bawah kerongkongan."}]},
+      {"id": "stomach", "name": "Lambung", "latin": "Gaster", "system": "Sistem Pencernaan", "icon": "M9 3v5c0 2-2 2-4 4s-1 8 6 8 8-5 8-10-4-4-5-3V3", "file": "stomach", "summary": "Kantung otot berbentuk J di perut kiri atas. Menampung makanan beberapa jam dan mengubahnya menjadi kimus.", "functions": ["Mengaduk makanan dengan tiga lapis otot.", "HCl membunuh kuman dan mengaktifkan pepsinogen.", "Pepsin mulai memecah protein.", "Lendir melindungi dinding lambung."], "hotspots": [{"num": 1, "name": "Fundus", "latin": "Fundus Gastricus", "region": "Atas", "dir": [0, 0, 1], "target": [0.5, 1.0, 0], "desc": "Kubah atas lambung, sering terisi gas."}, {"num": 2, "name": "Badan Lambung", "latin": "Corpus Gastricum", "region": "Tengah", "dir": [0, 0, 1], "target": [0.3, 0, 0], "desc": "Bagian terbesar, tempat utama pencampuran makanan dengan getah lambung."}, {"num": 3, "name": "Pilorus", "latin": "Pylorus", "region": "Bawah", "dir": [0, 0, 1], "target": [-0.8, -0.8, 0], "desc": "Katup yang mengatur kimus keluar sedikit demi sedikit ke duodenum."}], "conditions": [{"name": "Gastritis", "latin": "Gastritis", "tag": "Peradangan", "desc": "Radang dinding lambung, antara lain karena infeksi H. pylori atau obat antinyeri."}, {"name": "Tukak Lambung", "latin": "Ulcus Ventriculi", "tag": "Luka", "desc": "Luka pada lapisan lambung."}], "quiz": [{"question": "Klik katup menuju usus halus.", "answerNum": 3, "explanation": "Pilorus mengatur pengosongan lambung."}, {"question": "Klik bagian terbesar lambung.", "answerNum": 2, "explanation": "Corpus gastricum."}]},
+      {
+        id: 'liver',
+        name: 'Hati',
+        latin: 'Hepar',
+        file: 'liver',
+        system: 'Sistem Hepatobilier & Pencernaan',
+        icon: 'M4 10c0-3.5 3.5-6 9-6 4.5 0 7 2 7 4.5 0 3.5-4.5 5.5-9.5 7.5-3 1.2-6.5 1-6.5-6z',
+        summary: 'Kelenjar terbesar dalam tubuh manusia (±1,4–1,6 kg) yang terletak di regio hipokondrium kanan dan epigastrium di bawah diafragma. Menerima suplai darah ganda dari arteri hepatika propria dan vena porta hepatis.',
+        functions: [
+          'Detoksifikasi zat metabolik endogen (amonia menjadi urea) maupun xenobiotik serta obat-obatan.',
+          'Sintesis protein plasma vital termasuk albumin, faktor koagulasi darah (fibrinogen, protrombin), dan lipoprotein.',
+          'Produksi dan sekresi cairan empedu (500–1000 mL/hari) untuk emulsifikasi lemak di duodenum.',
+          'Regulasi homeostasis glukosa melalui glikogenesis, glikogenolisis, dan glukoneogenesis.'
+        ],
+        hotspots: [
+          {
+            num: 1,
+            name: 'Lobus Hati Kanan',
+            latin: 'Lobus Hepatis Dexter',
+            region: 'Hipokondrium Kanan',
+            dir: [-0.85, 0.25, 0.55],
+            target: [-0.45, 0.1, 0],
+            desc: 'Lobus terbesar yang menyusun sekitar dua pertiga massa total hepar, memiliki permukaan diafragmatika cembung yang licin di bawah kubah diafragma kanan.'
+          },
+          {
+            num: 2,
+            name: 'Lobus Hati Kiri',
+            latin: 'Lobus Hepatis Sinister',
+            region: 'Epigastrium',
+            dir: [0.85, 0.2, 0.55],
+            target: [0.45, 0.1, 0],
+            desc: 'Lobus yang lebih pipih dan meruncing ke arah kiri melintasi garis tengah epigastrium hingga di atas kurvatura minor lambung.'
+          },
+          {
+            num: 3,
+            name: 'Ligamentum Falsiforme',
+            latin: 'Ligamentum Falciforme Hepatis',
+            region: 'Facies Diaphragmatica Anterior',
+            dir: [0.1, 0.45, 0.9],
+            target: [0.05, 0.2, 0.2],
+            desc: 'Lipatan peritoneum ganda berbentuk sabit yang memisahkan lobus kanan dan kiri secara anatomis di permukaan anterior serta menambatkan hati ke dinding abdomen anterior.'
+          },
+          {
+            num: 4,
+            name: 'Kantung Empedu',
+            latin: 'Vesica Biliaris (Fellea)',
+            region: 'Facies Visceralis Inferior',
+            dir: [-0.35, -0.75, 0.6],
+            target: [-0.25, -0.45, 0.15],
+            desc: 'Kantung piriformis di fossa vesicae biliaris yang menyimpan dan memekatkan cairan empedu hingga 10 kali lipat sebelum dilepaskan melalui duktus sistikus.'
+          },
+          {
+            num: 5,
+            name: 'Porta Hepatis (Hilus Hati)',
+            latin: 'Porta Hepatis',
+            region: 'Facies Visceralis Posterior',
+            dir: [0.0, -0.35, -0.92],
+            target: [0, -0.15, -0.2],
+            desc: 'Fisura transversal tempat masuknya vena porta hepatis dan arteri hepatika propria, serta keluarnya duktus hepatikus komunis dari parenkim hati.'
+          }
+        ],
+        conditions: [
+          {
+            name: 'Sirosis Hepatis',
+            latin: 'Cirrhosis Hepatis',
+            tag: 'Fibrosis Kronis',
+            desc: 'Penggantian arsitektur lobulus hati normal menjadi nodul regeneratif yang dikelilingi jaringan parut fibrotik, memicu hipertensi portal, asites, dan gagal hati.'
+          },
+          {
+            name: 'Perlemakan Hati Metabolik (MASLD)',
+            latin: 'Steatosis Hepatis',
+            tag: 'Metabolik',
+            desc: 'Akumulasi trigliserida berlebih di dalam sitoplasma hepatosit akibat resistensi insulin dan obesitas yang dapat berkembang menjadi steatohepatitis (MASH).'
+          },
+          {
+            name: 'Kolelitiasis (Batu Empedu)',
+            latin: 'Cholelithiasis',
+            tag: 'Bilier',
+            desc: 'Pembentukan kalkuli kolesterol atau pigmen di dalam vesica biliaris yang dapat menyumbat duktus sistikus dan memicu kolik bilier maupun kolesistitis akut.'
+          }
+        ],
+        quiz: [
+          {
+            question: 'Klik pin pada lobus terbesar yang membentuk dua pertiga massa organ hati di hipokondrium kanan (Lobus Hepatis Dexter).',
+            answerNum: 1,
+            explanation: 'Lobus Hepatis Dexter merupakan bagian dominan hati yang dilindungi oleh lengkung iga bawah kanan.'
+          },
+          {
+            question: 'Tunjukkan organ kecil berbentuk pir di sisi inferior yang berfungsi memekatkan empedu (Vesica Biliaris).',
+            answerNum: 4,
+            explanation: 'Vesica Biliaris berkontraksi sebagai respons terhadap hormon kolesistokinin (CCK) saat makanan berlemak memasuki duodenum.'
+          },
+          {
+            question: 'Identifikasi struktur peritoneum di permukaan anterior yang membagi lobus kanan dan kiri (Ligamentum Falciforme).',
+            answerNum: 3,
+            explanation: 'Ligamentum Falciforme membawa ligamentum teres hepatis di tepi bebas inferiornya.'
+          },
+          {
+            question: 'Klik pin pada celah masuknya vena porta dan arteri hepatika di permukaan posterior-inferior (Porta Hepatis).',
+            answerNum: 5,
+            explanation: 'Porta Hepatis adalah gerbang neurovaskular dan bilier utama menuju dan dari parenkim hepar.'
+          }
+        ]
+      },
+      {"id": "gallbladder", "name": "Empedu", "latin": "Vesica Fellea", "system": "Sistem Pencernaan", "icon": "M14 3c-1 3-2 4-2 7-3 2-5 5-3 8s7 3 8-1-1-6-3-7V3", "file": "gallbladder", "summary": "Kantung kecil di bawah hati yang menyimpan dan memekatkan empedu buatan hati.", "functions": ["Menyimpan 30 sampai 50 mL empedu.", "Menyalurkan empedu ke duodenum saat ada makanan berlemak.", "Empedu mengemulsi lemak agar mudah dicerna lipase."], "hotspots": [{"num": 1, "name": "Fundus", "latin": "Fundus Vesicae Felleae", "region": "Ujung bawah", "dir": [0, 0, 1], "target": [0, -1.0, 0], "desc": "Ujung bulat kantung empedu."}, {"num": 2, "name": "Badan", "latin": "Corpus Vesicae Felleae", "region": "Tengah", "dir": [0, 0, 1], "target": [0, 0, 0], "desc": "Ruang penyimpanan utama."}, {"num": 3, "name": "Saluran Sistikus", "latin": "Ductus Cysticus", "region": "Atas", "dir": [0, 0, 1], "target": [0, 1.2, 0], "desc": "Menghubungkan kantung empedu dengan saluran empedu."}], "conditions": [{"name": "Batu Empedu", "latin": "Cholelithiasis", "tag": "Sumbatan", "desc": "Endapan kolesterol atau pigmen yang dapat menyumbat saluran."}], "quiz": [{"question": "Klik saluran keluar empedu.", "answerNum": 3, "explanation": "Ductus cysticus."}]},
+      {
+        id: 'pancreas',
+        name: 'Pankreas',
+        latin: 'Pancreas',
+        file: 'pancreas',
+        system: 'Sistem Endokrin & Eksokrin',
+        icon: 'M3 14c0-3 3-5 7-5 3.5 0 6-1.5 9-3 1.5-.8 2.5.5 2 2-1 3-4.5 6-10 7.5-4.5 1.2-8 .5-8-1.5z',
+        summary: 'Kelenjar campuran (amfikrin) retroperitoneal memanjang yang terletak melintang di dinding posterior abdomen di belakang lambung, terbentang dari lengkung duodenum hingga hilus limpa (lien).',
+        functions: [
+          'Fungsi Eksokrin (98% massa): Sekresi getah pankreas kaya bikarbonat dan proenzim (tripsinogen, amilase, lipase) ke duodenum.',
+          'Fungsi Endokrin (Pulau Langerhans): Sekresi hormon insulin oleh sel beta untuk menurunkan glukosa darah.',
+          'Sekresi hormon glukagon oleh sel alfa untuk menstimulasi glikogenolisis hepatik saat hipoglikemia.',
+          'Sekresi somatostatin (sel delta) dan polipeptida pankreas untuk memodulasi motilitas serta sekresi saluran cerna.'
+        ],
+        hotspots: [
+          {
+            num: 1,
+            name: 'Kaput Pankreas (Kepala)',
+            latin: 'Caput Pancreatis',
+            region: 'Lengkung Duodenum (Kanan)',
+            dir: [-0.78, -0.25, 0.65],
+            target: [-0.45, -0.15, 0.1],
+            desc: 'Bagian melebar di ujung kanan pankreas yang tertanam erat di dalam lengkung huruf C duodenum dan ditembus oleh duktus koledokus.'
+          },
+          {
+            num: 2,
+            name: 'Kolum Pankreas (Leher)',
+            latin: 'Collum Pancreatis',
+            region: 'Anterior Vena Porta',
+            dir: [-0.35, 0.15, 0.88],
+            target: [-0.2, 0.05, 0.15],
+            desc: 'Segmen menyempit sepanjang ±2 cm yang menghubungkan kaput dan korpus pankreas, terletak tepat di depan pertemuan vena mesenterika superior dan vena lienalis.'
+          },
+          {
+            num: 3,
+            name: 'Korpus Pankreas (Badan)',
+            latin: 'Corpus Pancreatis',
+            region: 'Epigastrium Melintang',
+            dir: [0.15, 0.25, 0.92],
+            target: [0.1, 0.1, 0.15],
+            desc: 'Bagian utama pankreas yang melintang ke kiri di depan aorta abdominalis dan vertebra L1–L2, memiliki permukaan anterior yang menghadap bursa omentalis.'
+          },
+          {
+            num: 4,
+            name: 'Kauda Pankreas (Ekor)',
+            latin: 'Cauda Pancreatis',
+            region: 'Hilus Lienalis (Kiri)',
+            dir: [0.85, 0.35, 0.45],
+            target: [0.55, 0.2, 0.1],
+            desc: 'Ujung meruncing intraperitoneal di sebelah kiri yang berjalan di dalam ligamentum splenorenale menuju hilus limpa; memiliki kepadatan Pulau Langerhans tertinggi.'
+          },
+          {
+            num: 5,
+            name: 'Duktus Pankreatikus Utama',
+            latin: 'Ductus Pancreaticus (Wirsungi)',
+            region: 'Aksis Longitudinal Dalam',
+            dir: [0.0, -0.25, 0.92],
+            target: [0, -0.1, 0.1],
+            desc: 'Saluran ekskresi utama yang berjalan dari kauda hingga kaput pankreas, bergabung dengan duktus koledokus membentuk ampula hepatopankreatika (Vater) di papila duodeni mayor.'
+          }
+        ],
+        conditions: [
+          {
+            name: 'Diabetes Melitus Tipe 1 & 2',
+            latin: 'Diabetes Mellitus',
+            tag: 'Endokrin Metabolik',
+            desc: 'Hiperglikemia kronis akibat destruksi autoimun sel beta Pulau Langerhans (Tipe 1) atau resistensi insulin disertai defisiensi sekresi insulin relatif (Tipe 2).'
+          },
+          {
+            name: 'Pankreatitis Akut',
+            latin: 'Pancreatitis Acuta',
+            tag: 'Inflamasi Akut',
+            desc: 'Autodigesti enzimatik parenkim pankreas akibat aktivasi prematur tripsin di dalam asinar, paling sering dipicu batu empedu atau alkohol, menimbulkan nyeri epigastrium tembus ke punggung.'
+          },
+          {
+            name: 'Adenokarsinoma Duktus Pankreas',
+            latin: 'Adenocarcinoma Pancreatis',
+            tag: 'Onkologi',
+            desc: 'Neoplasma ganas epitel duktus pankreas yang sering muncul di kaput pankreas dan menyebabkan ikterus obstruktif tanpa nyeri (tanda Courvoisier).'
+          }
+        ],
+        quiz: [
+          {
+            question: 'Klik pin pada bagian ujung kanan pankreas yang melebar dan berada di dalam lengkung duodenum (Caput Pancreatis).',
+            answerNum: 1,
+            explanation: 'Caput Pancreatis (kepala pankreas) berbatasan langsung dengan pars descendens dan pars horizontalis duodenum.'
+          },
+          {
+            question: 'Tunjukkan bagian ujung kiri pankreas yang meruncing menuju limpa dan kaya akan Pulau Langerhans (Cauda Pancreatis).',
+            answerNum: 4,
+            explanation: 'Cauda Pancreatis merupakan satu-satunya bagian pankreas yang bersifat intraperitoneal menuju hilus lienalis.'
+          },
+          {
+            question: 'Identifikasi bagian tengah utama pankreas yang melintang di depan aorta abdominalis (Corpus Pancreatis).',
+            answerNum: 3,
+            explanation: 'Corpus Pancreatis membentuk batang utama kelenjar yang berlanjut ke kiri menjadi kauda.'
+          },
+          {
+            question: 'Klik pin yang merepresentasikan jalur saluran utama penyalur enzim pencernaan menuju duodenum (Ductus Pancreaticus).',
+            answerNum: 5,
+            explanation: 'Ductus Pancreaticus (saluran Wirsung) mengalirkan enzim pencernaan ke papila duodeni mayor.'
+          }
+        ]
+      },
+      {"id": "smallint", "name": "Usus Halus", "latin": "Intestinum Tenue", "system": "Sistem Pencernaan", "icon": "M6 6h10a2.5 2.5 0 010 5H8a2.5 2.5 0 000 5h10", "file": "intestine", "summary": "Saluran berkelok sepanjang beberapa meter, terdiri dari duodenum, jejunum, dan ileum. Di sinilah sebagian besar zat gizi diserap.", "functions": ["Menyelesaikan pencernaan dengan enzim usus dan pankreas.", "Menyerap glukosa, asam amino, asam lemak, vitamin, dan mineral.", "Vili dan mikrovili memperluas permukaan penyerapan."], "hotspots": [{"num": 1, "name": "Duodenum", "latin": "Duodenum", "region": "Atas", "dir": [0, 0, 1], "target": [0, 0.35, 0.1], "desc": "Menerima kimus, empedu, dan getah pankreas."}, {"num": 2, "name": "Jejunum", "latin": "Jejunum", "region": "Tengah", "dir": [0, 0, 1], "target": [0.3, -0.05, 0.2], "desc": "Tempat penyerapan paling aktif."}, {"num": 3, "name": "Ileum", "latin": "Ileum", "region": "Bawah", "dir": [0, 0, 1], "target": [-0.3, -0.45, 0.2], "desc": "Menyerap vitamin B12 dan garam empedu, berujung di sekum."}], "conditions": [{"name": "Celiac", "latin": "Morbus Coeliacus", "tag": "Autoimun", "desc": "Gluten memicu kerusakan vili sehingga penyerapan terganggu."}], "quiz": [{"question": "Klik bagian penerima empedu.", "answerNum": 1, "explanation": "Duodenum."}, {"question": "Klik bagian akhir usus halus.", "answerNum": 3, "explanation": "Ileum."}]},
+      {"id": "largeint", "name": "Usus Besar", "latin": "Intestinum Crassum", "system": "Sistem Pencernaan", "icon": "M6 20V6a2 2 0 012-2h8a2 2 0 012 2v9a2 2 0 01-2 2h-3v4", "file": "intestine", "summary": "Saluran lebar sekitar 1,5 meter yang membingkai usus halus. Menyerap air dan mengubah sisa makanan menjadi feses.", "functions": ["Menyerap air dan elektrolit.", "Bakteri usus menghasilkan vitamin K.", "Menyimpan feses di rektum sampai dibuang lewat anus."], "hotspots": [{"num": 1, "name": "Kolon Naik", "latin": "Colon Ascendens", "region": "Sisi kanan", "dir": [0, 0, 1], "target": [-1.3, 0.1, 0], "desc": "Membawa sisa makanan ke atas dari sekum."}, {"num": 2, "name": "Kolon Melintang", "latin": "Colon Transversum", "region": "Atas", "dir": [0, 0, 1], "target": [0, 1.15, 0.2], "desc": "Melintang dari kanan ke kiri."}, {"num": 3, "name": "Kolon Turun", "latin": "Colon Descendens", "region": "Sisi kiri", "dir": [0, 0, 1], "target": [1.3, 0, 0], "desc": "Membawa feses yang makin padat ke bawah."}, {"num": 4, "name": "Sekum & Usus Buntu", "latin": "Caecum et Appendix", "region": "Kanan bawah", "dir": [0, 0, 1], "target": [-1.1, -0.85, 0], "desc": "Awal usus besar tempat menempelnya apendiks."}, {"num": 5, "name": "Rektum", "latin": "Rectum", "region": "Bawah tengah", "dir": [0, 0, 1], "target": [0, -1.5, 0], "desc": "Penampung feses sebelum keluar lewat anus."}], "conditions": [{"name": "Usus Buntu", "latin": "Appendicitis", "tag": "Peradangan", "desc": "Radang apendiks dengan nyeri di perut kanan bawah."}], "quiz": [{"question": "Klik kolon yang melintang.", "answerNum": 2, "explanation": "Colon transversum."}, {"question": "Klik tempat feses ditampung.", "answerNum": 5, "explanation": "Rektum."}]}
+    ];
+
+    // =========================================================================
+    // 3. STATE APLIKASI GLOBAL
+    // =========================================================================
+    const state = {
+      currentOrganId: 'system',
+      activeTab: 'struktur', // 'struktur' | 'klinis' | 'kuis'
+      selectedPinNum: null,
+      crossSectionEnabled: false,
+      clipAxis: 'y',
+      clipValue: 0.15,
+      xrayEnabled: false,
+      wireframeEnabled: false,
+      autoRotateEnabled: false,
+      mobileDrawerOpen: false,
+      // State Kuis
+      quiz: {
+        questionIndex: 0,
+        score: 0,
+        answered: false,
+        picked: null,
+        isCorrect: false,
+        completed: false
+      }
+    };
+
+    // =========================================================================
+    // 4. INISIALISASI SCENE, KAMERA, RENDERER & PENCAHAYAAN MUSEUM
+    // =========================================================================
+    const container = document.getElementById('canvas-container');
+    const hotspotLayer = document.getElementById('hotspot-layer');
+
+    const scene = new THREE.Scene();
+    scene.fog = new THREE.FogExp2(0x050811, 0.032);
+
+    const camera = new THREE.PerspectiveCamera(
+      CAMERA_FOV,
+      window.innerWidth / window.innerHeight,
+      0.1,
+      100
+    );
+    camera.position.copy(INITIAL_CAMERA_POS);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: true,
+      alpha: true,
+      powerPreference: 'high-performance'
+    });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.localClippingEnabled = true;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    container.appendChild(renderer.domElement);
+
+    // Environment Map Studio Lembut (PMREM) untuk Pantulan Jaringan Organik
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envRT = pmremGenerator.fromScene(roomEnv, 0.04);
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = 0.42;
+    roomEnv.dispose();
+
+    // OrbitControls dengan Damping Halus
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.target.copy(INITIAL_CAMERA_TARGET);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.minDistance = 2.3;
+    controls.maxDistance = 14.5;
+    controls.maxPolarAngle = Math.PI * 0.68;
+    controls.rotateSpeed = 0.78;
+    controls.zoomSpeed = 0.85;
+    controls.panSpeed = 0.65;
+
+    // Pencahayaan Studio Museum
+    // 1. Ambient / Hemisphere Light lembut
+    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x16192b, 0.68);
+    hemiLight.position.set(0, 8, 0);
+    scene.add(hemiLight);
+
+    // 2. Warm Key Light (Utama)
+    const warmKeyLight = new THREE.DirectionalLight(0xfff0dd, 2.55);
+    warmKeyLight.position.set(4.5, 6.8, 5.5);
+    warmKeyLight.castShadow = true;
+    warmKeyLight.shadow.mapSize.width = 1024;
+    warmKeyLight.shadow.mapSize.height = 1024;
+    warmKeyLight.shadow.camera.near = 1;
+    warmKeyLight.shadow.camera.far = 20;
+    warmKeyLight.shadow.bias = -0.0005;
+    scene.add(warmKeyLight);
+
+    // 3. Cool Fill Light (Kontras Sejuk)
+    const coolFillLight = new THREE.DirectionalLight(0x93c5fd, 1.15);
+    coolFillLight.position.set(-5.8, 2.2, 3.8);
+    scene.add(coolFillLight);
+
+    // 4. Coral Rim Light (Siluet Anatomi Hangat di Belakang)
+    const coralRimLight = new THREE.DirectionalLight(0xff6b5b, 1.95);
+    coralRimLight.position.set(-2.5, 4.2, -5.8);
+    scene.add(coralRimLight);
+
+    const secondaryRimLight = new THREE.PointLight(0x38bdf8, 1.2, 14);
+    secondaryRimLight.position.set(4.0, -1.5, -4.5);
+    scene.add(secondaryRimLight);
+
+    // =========================================================================
+    // 5. PEDESTAL SILINDER MUSEUM, CONTACT SHADOW & PARTIKEL DEBU MIKROSKOPIS
+    // =========================================================================
+    function createPedestalAndAtmosphere() {
+      const museumGroup = new THREE.Group();
+
+      // Permukaan atas pedestal tepat berada di y = PEDESTAL_Y (-2.5)
+      const topRadius = 2.05;
+      const mainHeight = 0.42;
+      const baseHeight = 2.2;
+
+      const stoneMat = new THREE.MeshStandardMaterial({
+        color: 0x0e131f,
+        roughness: 0.38,
+        metalness: 0.65
+      });
+
+      const trimMat = new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        roughness: 0.25,
+        metalness: 0.85
+      });
+
+      // Cakram utama atas (permukaan di y = -2.5)
+      const topDiscGeo = new THREE.CylinderGeometry(topRadius, topRadius * 1.03, mainHeight, 64);
+      const topDisc = new THREE.Mesh(topDiscGeo, stoneMat);
+      topDisc.position.y = PEDESTAL_Y - mainHeight / 2;
+      topDisc.receiveShadow = true;
+      museumGroup.add(topDisc);
+
+      // Cincin aksen metalik tipis di bibir pedestal
+      const ringGeo = new THREE.TorusGeometry(topRadius * 1.005, 0.012, 16, 80);
+      const ringMat = new THREE.MeshBasicMaterial({
+        color: 0x38bdf8,
+        transparent: true,
+        opacity: 0.28
+      });
+      const topRing = new THREE.Mesh(ringGeo, ringMat);
+      topRing.rotation.x = Math.PI / 2;
+      topRing.position.y = PEDESTAL_Y - 0.01;
+      museumGroup.add(topRing);
+
+      // Pilar silinder bawah pedestal
+      const columnGeo = new THREE.CylinderGeometry(topRadius * 0.88, topRadius * 0.94, baseHeight, 64);
+      const columnMesh = new THREE.Mesh(columnGeo, trimMat);
+      columnMesh.position.y = PEDESTAL_Y - mainHeight - baseHeight / 2;
+      museumGroup.add(columnMesh);
+
+      // Tekstur Bayangan Kontak Radial Lembut (Canvas)
+      const shadowCanvas = document.createElement('canvas');
+      shadowCanvas.width = 256;
+      shadowCanvas.height = 256;
+      const sCtx = shadowCanvas.getContext('2d');
+      const grad = sCtx.createRadialGradient(128, 128, 12, 128, 128, 124);
+      grad.addColorStop(0, 'rgba(0, 0, 0, 0.82)');
+      grad.addColorStop(0.45, 'rgba(0, 0, 0, 0.45)');
+      grad.addColorStop(0.75, 'rgba(0, 0, 0, 0.14)');
+      grad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      sCtx.fillStyle = grad;
+      sCtx.fillRect(0, 0, 256, 256);
+
+      const shadowTex = new THREE.CanvasTexture(shadowCanvas);
+      const shadowPlaneGeo = new THREE.PlaneGeometry(3.6, 3.6);
+      const shadowPlaneMat = new THREE.MeshBasicMaterial({
+        map: shadowTex,
+        transparent: true,
+        depthWrite: false
+      });
+      const contactShadow = new THREE.Mesh(shadowPlaneGeo, shadowPlaneMat);
+      contactShadow.rotation.x = -Math.PI / 2;
+      contactShadow.position.y = PEDESTAL_Y + 0.004;
+      museumGroup.add(contactShadow);
+
+      scene.add(museumGroup);
+
+      // Partikel Debu Mikroskopis Melayang di Latar Belakang
+      const particleCount = 260;
+      const positions = new Float32Array(particleCount * 3);
+      const speeds = new Float32Array(particleCount);
+
+      for (let i = 0; i < particleCount; i++) {
+        const radius = 2.6 + Math.random() * 8.5;
+        const theta = Math.random() * Math.PI * 2;
+        positions[i * 3] = Math.cos(theta) * radius;
+        positions[i * 3 + 1] = (Math.random() - 0.4) * 8.5;
+        positions[i * 3 + 2] = Math.sin(theta) * radius;
+        speeds[i] = 0.15 + Math.random() * 0.35;
+      }
+
+      // Tekstur partikel bulat lembut
+      const pCanvas = document.createElement('canvas');
+      pCanvas.width = 32;
+      pCanvas.height = 32;
+      const pCtx = pCanvas.getContext('2d');
+      const pGrad = pCtx.createRadialGradient(16, 16, 0, 16, 16, 16);
+      pGrad.addColorStop(0, 'rgba(224, 242, 254, 0.9)');
+      pGrad.addColorStop(0.5, 'rgba(148, 163, 184, 0.35)');
+      pGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      pCtx.fillStyle = pGrad;
+      pCtx.fillRect(0, 0, 32, 32);
+
+      const particleTex = new THREE.CanvasTexture(pCanvas);
+      const particleGeo = new THREE.BufferGeometry();
+      particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+
+      const particleMat = new THREE.PointsMaterial({
+        size: 0.075,
+        map: particleTex,
+        transparent: true,
+        opacity: 0.48,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      });
+
+      const dustPoints = new THREE.Points(particleGeo, particleMat);
+      scene.add(dustPoints);
+
+      return { dustPoints, speeds };
+    }
+
+    const { dustPoints, speeds: dustSpeeds } = createPedestalAndAtmosphere();
+
+    // =========================================================================
+    // 6. CROSS-SECTION CLIPPING PLANE & VISUAL HELPER
+    // =========================================================================
+    const clipPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), state.clipValue);
+
+    // Cincin indikator bidang irisan tipis saat Cross-Section aktif
+    const sliceIndicatorGroup = new THREE.Group();
+    const sliceRingGeo = new THREE.RingGeometry(1.92, 1.95, 72);
+    const sliceRingMat = new THREE.MeshBasicMaterial({
+      color: 0xff6b5b,
+      side: THREE.DoubleSide,
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false
+    });
+    const sliceRingMesh = new THREE.Mesh(sliceRingGeo, sliceRingMat);
+    sliceRingMesh.rotation.x = Math.PI / 2;
+    sliceIndicatorGroup.add(sliceRingMesh);
+    sliceIndicatorGroup.visible = false;
+    scene.add(sliceIndicatorGroup);
+
+    function updateClippingPlane() {
+      const val = state.clipValue;
+      if (state.clipAxis === 'y') {
+        clipPlane.set(new THREE.Vector3(0, -1, 0), val);
+        sliceIndicatorGroup.rotation.set(0, 0, 0);
+        sliceIndicatorGroup.position.set(0, val, 0);
+      } else if (state.clipAxis === 'x') {
+        clipPlane.set(new THREE.Vector3(-1, 0, 0), val);
+        sliceIndicatorGroup.rotation.set(0, 0, Math.PI / 2);
+        sliceIndicatorGroup.position.set(val, 0, 0);
+      } else {
+        clipPlane.set(new THREE.Vector3(0, 0, -1), val);
+        sliceIndicatorGroup.rotation.set(Math.PI / 2, 0, 0);
+        sliceIndicatorGroup.position.set(0, 0, val);
+      }
+      sliceIndicatorGroup.visible = state.crossSectionEnabled;
+    }
+
+    // =========================================================================
+    // 7. PEMUATAN MODEL GLB, NORMALISASI & PROYEKSI HOTSPOT 3D
+    // =========================================================================
+    const gltfLoader = new GLTFLoader();
+    gltfLoader.setMeshoptDecoder(MeshoptDecoder);
+
+    // ===== MODEL SISTEM PENCERNAAN =====
+    const fileCache = new Map();
+    const flesh = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.45, metalness: 0.05 });
+    const vec = (p) => new THREE.Vector3(...p);
+    function tube(points, radius, color) {
+      const curve = new THREE.CatmullRomCurve3(points.map(vec));
+      const g = new THREE.Group();
+      g.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 64, radius, 20), flesh(color)));
+      [0, 1].forEach((t) => {
+        const cap = new THREE.Mesh(new THREE.SphereGeometry(radius, 20, 14), flesh(color));
+        cap.position.copy(curve.getPoint(t));
+        g.add(cap);
+      });
+      return g;
+    }
+    function ball(pos, size, color) {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), flesh(color));
+      m.position.set(...pos);
+      m.scale.set(...size);
+      return m;
+    }
+    // Dipakai hanya kalau file .glb asli belum ada di folder models/
+    function placeholder(file) {
+      const g = new THREE.Group();
+      if (file === 'mouth') {
+        g.add(ball([0, 0, -0.5], [1.3, 1, 0.7], 0x8f2f3d), ball([0, -0.25, 0.2], [0.65, 0.3, 0.8], 0xd9707c));
+        [1, -1].forEach((side) => {
+          for (let i = -4; i <= 4; i++) g.add(ball([i * 0.22, side * (0.55 - i * i * 0.012), 0.55 - i * i * 0.025], [0.1, 0.17, 0.1], 0xf4efe2));
+          const lip = new THREE.Mesh(new THREE.TorusGeometry(1.15, 0.17, 16, 40, Math.PI), flesh(0xc4545f));
+          lip.scale.y = 0.75 * side;
+          lip.position.set(0, side * 0.08, 0.45);
+          g.add(lip);
+        });
+      } else if (file === 'stomach') {
+        g.add(tube([[0, 1.5, 0], [0.05, 0.8, 0]], 0.2, 0xd8837a));
+        g.add(ball([0.5, 0.7, 0], [0.7, 0.65, 0.55], 0xd4756f), ball([0.35, 0, 0], [0.85, 0.95, 0.6], 0xd4756f));
+        g.add(tube([[0.45, -0.4, 0], [-0.1, -0.85, 0], [-0.65, -0.8, 0], [-1.05, -0.55, 0]], 0.36, 0xd4756f));
+      } else if (file === 'gallbladder') {
+        g.add(ball([0, -0.55, 0], [0.65, 0.85, 0.65], 0x5e7d3a), ball([0, 0.15, 0], [0.45, 0.7, 0.45], 0x66873f));
+        g.add(tube([[0, 0.6, 0], [0.05, 1.1, 0], [0.4, 1.5, 0]], 0.13, 0x7d9b4a));
+      } else {
+        g.add(tube([[0, 1.9, 0], [0, 0.8, 0], [0.05, -0.6, 0], [0.5, -1.9, 0]], 0.2, 0xcf7b74));
+      }
+      return g;
+    }
+
+    // Model low-poly: tonjolkan detail lipatan dengan normal map lebih kuat + kilap basah seperti jaringan asli
+    function moistTissue(root) {
+      root.traverse((c) => {
+        if (!c.isMesh || !c.material || !c.material.isMeshStandardMaterial) return;
+        const m = new THREE.MeshPhysicalMaterial();
+        THREE.MeshStandardMaterial.prototype.copy.call(m, c.material);
+        m.clearcoat = 0.55;
+        m.clearcoatRoughness = 0.28;
+        if (m.normalMap) m.normalScale.set(2, 2);
+        c.material = m;
+      });
+    }
+
+    async function loadFile(file, onProgress) {
+      if (fileCache.has(file)) return fileCache.get(file);
+      let result;
+      try {
+        const g = await gltfLoader.loadAsync(`${MODEL_BASE_URL}/${file}.glb`, onProgress);
+        result = { scene: g.scene };
+        if (['mouth', 'stomach', 'gallbladder', 'esophagus'].includes(file)) moistTissue(g.scene);
+      } catch (err) {
+        if (!['mouth', 'esophagus', 'stomach', 'gallbladder'].includes(file)) throw err;
+        result = { scene: placeholder(file), placeholder: true };
+      }
+      fileCache.set(file, result);
+      return result;
+    }
+
+    function fitted(object, size, pos) {
+      const o = object.clone(true);
+      const box = new THREE.Box3().setFromObject(o);
+      const dim = box.getSize(new THREE.Vector3());
+      const g = new THREE.Group();
+      o.position.sub(box.getCenter(new THREE.Vector3()));
+      g.add(o);
+      g.scale.setScalar(size / Math.max(dim.x, dim.y, dim.z));
+      g.position.set(...pos);
+      return g;
+    }
+
+    function torso() {
+      const g = new THREE.Group();
+      const mat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.13, depthWrite: false });
+      const body = new THREE.Mesh(new THREE.LatheGeometry(
+        [[0, -3.4], [1.55, -3.4], [1.7, -2.6], [1.4, -1], [1.55, 0.6], [1.95, 1.9], [1.7, 2.45], [0.55, 2.8], [0.48, 3.4], [0, 3.4]]
+          .map(([x, y]) => new THREE.Vector2(x, y)), 48), mat);
+      body.scale.z = 0.6;
+      const head = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), mat);
+      head.position.y = 4.1;
+      head.scale.set(0.85, 1.1, 0.85);
+      g.add(body, head);
+      g.traverse((c) => { c.userData.noPick = true; });
+      return g;
+    }
+
+    const LAYOUT = {
+      mouth: [0, 3.55, 0.1], esophagus: [0.2, 2.1, -0.1], liver: [-0.55, 0.55, 0.05],
+      stomach: [0.62, 0.2, 0.2], gallbladder: [-0.62, -0.1, 0.6], pancreas: [0.05, -0.5, -0.15],
+      intestine: [0, -1.3, 0.1]
+    };
+
+    async function getModel(id, onProgress) {
+      if (id !== 'system') return loadFile(ORGANS_DATA.find((o) => o.id === id).file || id, onProgress);
+      const names = ['mouth', 'esophagus', 'stomach', 'liver', 'gallbladder', 'pancreas', 'intestine'];
+      const parts = {};
+      for (const n of names) parts[n] = await loadFile(n, onProgress);
+      const scene = new THREE.Group();
+      scene.add(
+        torso(),
+        fitted(parts.mouth.scene, 0.85, LAYOUT.mouth),
+        fitted(parts.esophagus.scene, 2.9, LAYOUT.esophagus),
+        fitted(parts.liver.scene, 2.2, LAYOUT.liver),
+        fitted(parts.stomach.scene, 1.6, LAYOUT.stomach),
+        fitted(parts.gallbladder.scene, 0.55, LAYOUT.gallbladder),
+        fitted(parts.pancreas.scene, 1.5, LAYOUT.pancreas),
+        fitted(parts.intestine.scene, 2.3, LAYOUT.intestine)
+      );
+
+      const bolus = new THREE.Mesh(new THREE.SphereGeometry(0.13, 24, 16),
+        new THREE.MeshBasicMaterial({ color: 0xffd23f, depthTest: false, transparent: true }));
+      bolus.name = 'bolus';
+      bolus.userData.noPick = true;
+      bolus.renderOrder = 999;
+      bolus.visible = false;
+      scene.add(bolus);
+      return { scene, placeholder: names.some((n) => parts[n].placeholder) };
+    }
+
+    // ===== ANIMASI PERJALANAN MAKANAN =====
+    const JOURNEY = [
+      ['1. Mulut: dikunyah dan dicampur air ludah', [[0, 3.6, 0.6], [0, 3.5, 0.2]]],
+      ['2. Kerongkongan: didorong gerak peristaltik', [[0.02, 3.2, 0], [0.05, 1.9, -0.1], [0.15, 0.7, 0]]],
+      ['3. Lambung: diaduk asam dan pepsin jadi kimus', [[0.75, 0.45, 0.3], [0.85, 0, 0.3], [0.45, -0.2, 0.3], [0.1, -0.2, 0.3]]],
+      ['4. Duodenum: ditambah empedu dan enzim pankreas', [[-0.3, -0.35, 0.3], [-0.35, -0.8, 0.3]]],
+      ['5. Usus halus: zat gizi diserap', [[0.41, -0.98, 0.5], [-0.41, -1.25, 0.5], [0.41, -1.53, 0.5], [-0.41, -1.81, 0.5], [-0.69, -1.94, 0.4]]],
+      ['6. Usus besar: air diserap, terbentuk feses', [[-0.83, -1.44, 0.4], [-0.74, -0.7, 0.4], [0.0, -0.61, 0.5], [0.74, -0.7, 0.4], [0.83, -1.62, 0.4], [0.28, -2.08, 0.3]]],
+      ['7. Rektum dan anus: feses dikeluarkan', [[0, -2.2, 0.2], [0, -2.6, 0.2]]]
+    ];
+    const STAGE_MS = 3200;
+    let journeyStart = 0;
+    let journeyView = 'main';
+    function updateJourney(root, view = 'main') {
+      const bolus = root && root.getObjectByName('bolus');
+      const running = journeyStart && performance.now() - journeyStart < STAGE_MS * JOURNEY.length;
+      let text = '';
+      if (bolus) {
+        bolus.visible = !!running;
+        if (running) {
+          const t = (performance.now() - journeyStart) / STAGE_MS;
+          const i = Math.floor(t);
+          const [label, pts] = JOURNEY[i];
+          const path = i ? [JOURNEY[i - 1][1].at(-1), ...pts] : pts;
+          const k = (t - i) * (path.length - 1);
+          const n = Math.floor(k);
+          bolus.position.copy(vec(path[n])).lerp(vec(path[n + 1]), k - n);
+          text = label;
+        }
+      }
+      if (view !== journeyView) return;
+      document.querySelectorAll('.journey-caption').forEach((el) => {
+        if (el.textContent !== text) el.textContent = text;
+        el.style.display = text ? 'block' : 'none';
+      });
+      document.querySelectorAll('.journey-btn').forEach((el) => { el.style.display = bolus ? '' : 'none'; });
+    }
+
+    const KUIS = [
+      { q: 'Di bagian tubuh mana makanan pertama kali masuk dan dikunyah?', options: ['Lambung', 'Mulut', 'Hati', 'Usus Besar'], answer: 'Mulut', info: 'Gigi mengunyah makanan, dan air liur membuatnya lembut.' },
+      { q: 'Saluran apa yang mengantar makanan dari mulut ke lambung?', options: ['Usus Halus', 'Pankreas', 'Kerongkongan', 'Empedu'], answer: 'Kerongkongan', info: 'Kerongkongan mendorong makanan turun ke lambung.' },
+      { q: 'Organ berbentuk kantong ini mengaduk makanan sampai menjadi bubur. Apa namanya?', options: ['Usus Besar', 'Hati', 'Lambung', 'Mulut'], answer: 'Lambung', info: 'Lambung mengaduk makanan dengan cairan asam.' },
+      { q: 'Di organ mana sari makanan paling banyak diserap tubuh?', options: ['Mulut', 'Lambung', 'Kerongkongan', 'Usus Halus'], answer: 'Usus Halus', info: 'Usus halus menyerap sari makanan ke dalam darah.' },
+      { q: 'Organ mana yang menyerap air dan membentuk kotoran (feses)?', options: ['Hati', 'Usus Besar', 'Lambung', 'Kerongkongan'], answer: 'Usus Besar', info: 'Sisa makanan di usus besar dipadatkan lalu dibuang lewat anus.' }
+    ];
+
+    const modelCache = new Map(); // Cache gltf agar perpindahan ulang super cepat
+    const organPivotGroup = new THREE.Group(); // Grup utama untuk rotasi & denyut organik
+    scene.add(organPivotGroup);
+
+    let currentOrganWrapper = null;
+    let currentMixer = null;
+    let currentOrganMeshes = [];
+    let activeHotspotAnchors = []; // { num, data, anchorObj, normalVec, domEl }
+
+    // Material X-Ray Transparan Medis
+    const xrayMaterial = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color(0x38bdf8),
+      emissive: new THREE.Color(0x0284c7),
+      emissiveIntensity: 0.65,
+      roughness: 0.15,
+      metalness: 0.1,
+      transparent: true,
+      opacity: 0.24,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending
+    });
+
+    function applyVisualModesToOrgan() {
+      const planes = state.crossSectionEnabled ? [clipPlane] : [];
+      xrayMaterial.clippingPlanes = planes;
+      xrayMaterial.wireframe = state.wireframeEnabled;
+
+      currentOrganMeshes.forEach((mesh) => {
+        if (state.xrayEnabled) {
+          mesh.material = xrayMaterial;
+        } else {
+          const baseMat = mesh.userData.clonedMaterial;
+          if (baseMat) {
+            baseMat.side = THREE.DoubleSide;
+            baseMat.clippingPlanes = planes;
+            baseMat.clipShadows = true;
+            baseMat.wireframe = state.wireframeEnabled;
+            baseMat.needsUpdate = true;
+            mesh.material = baseMat;
+          }
+        }
+      });
+
+      updateClippingPlane();
+    }
+
+    function clearCurrentOrgan() {
+      if (currentMixer) {
+        currentMixer.stopAllAction();
+        currentMixer = null;
+      }
+      if (currentOrganWrapper) {
+        organPivotGroup.remove(currentOrganWrapper);
+        currentOrganWrapper = null;
+      }
+      currentOrganMeshes = [];
+      activeHotspotAnchors = [];
+      hotspotLayer.innerHTML = '';
+    }
+
+    // Membuat titik pin hotspot 3D akurat di permukaan mesh organ melalui Raycasting
+    function buildHotspotsForOrgan(organData, meshes) {
+      hotspotLayer.innerHTML = '';
+      activeHotspotAnchors = [];
+
+      const raycaster = new THREE.Raycaster();
+      const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+
+      // Pastikan matriks dunia diperbarui sebelum raycasting
+      organPivotGroup.updateMatrixWorld(true);
+
+      organData.hotspots.forEach((spot) => {
+        const dir = new THREE.Vector3(...spot.dir).normalize();
+        const targetPt = new THREE.Vector3(...spot.target);
+        const rayOrigin = targetPt.clone().addScaledVector(dir, 5.5);
+        const rayDirection = targetPt.clone().sub(rayOrigin).normalize();
+
+        raycaster.set(rayOrigin, rayDirection);
+        let intersects = raycaster.intersectObjects(meshes, false);
+
+        // Fallback kedua: tembak langsung ke pusat (0,0,0) jika meleset dari target lokal
+        if (intersects.length === 0) {
+          const fallbackOrigin = dir.clone().multiplyScalar(5.5);
+          raycaster.set(fallbackOrigin, dir.clone().negate());
+          intersects = raycaster.intersectObjects(meshes, false);
+        }
+
+        let hitPoint = dir.clone().multiplyScalar(1.35);
+        let hitNormal = dir.clone();
+
+        if (intersects.length > 0) {
+          hitPoint.copy(intersects[0].point);
+          if (intersects[0].face) {
+            hitNormal
+              .copy(intersects[0].face.normal)
+              .transformDirection(intersects[0].object.matrixWorld)
+              .normalize();
+          }
+        }
+
+        // Konversi hitPoint ke ruang lokal organPivotGroup agar ikut berdenyut/berputar halus
+        const localHitPoint = organPivotGroup.worldToLocal(hitPoint.clone());
+        const anchorObj = new THREE.Object3D();
+        anchorObj.position.copy(localHitPoint);
+        organPivotGroup.add(anchorObj);
+
+        // Buat elemen DOM pin bernomor
+        const pinEl = document.createElement('button');
+        pinEl.type = 'button';
+        pinEl.className = 'hotspot-pin pointer-events-auto';
+        pinEl.dataset.num = String(spot.num);
+        pinEl.innerHTML = `
+          <span>${spot.num}</span>
+          <span class="hotspot-tooltip">${spot.num}. ${spot.name}</span>
+        `;
+
+        pinEl.addEventListener('click', (e) => {
+          e.stopPropagation();
+          handleHotspotClick(spot.num);
+        });
+
+        hotspotLayer.appendChild(pinEl);
+
+        activeHotspotAnchors.push({
+          num: spot.num,
+          data: spot,
+          anchorObj,
+          localNormal: hitNormal.clone(),
+          domEl: pinEl
+        });
+      });
+    }
+
+    async function loadOrganModel(organId) {
+      const organData = ORGANS_DATA.find((o) => o.id === organId);
+      if (!organData) return;
+
+      state.currentOrganId = organId;
+      state.selectedPinNum = null;
+      hideStructureDetailCard();
+
+
+      // Update Header & Navigasi
+      document.getElementById('header-active-organ').textContent = organData.name;
+      document.getElementById('header-active-latin').textContent = organData.latin;
+      renderOrganSelector();
+      renderEducationPanel();
+
+      // Tampilkan Overlay Loading
+      const loadingOverlay = document.getElementById('loading-overlay');
+      const loadingName = document.getElementById('loading-organ-name');
+      const loadingStatus = document.getElementById('loading-status-text');
+      const loadingBar = document.getElementById('loading-progress-bar');
+
+      loadingName.textContent = `${organData.name} (${organData.latin})`;
+      loadingStatus.textContent = 'Memuat geometri 3D Meshopt GLB...';
+      loadingBar.style.width = '22%';
+      loadingOverlay.classList.remove('opacity-0', 'pointer-events-none');
+
+      // Reset rotasi pivot
+      organPivotGroup.rotation.set(0, 0, 0);
+      organPivotGroup.scale.set(1, 1, 1);
+
+      try {
+        const gltf = await getModel(organId, (xhr) => {
+          if (xhr.lengthComputable && xhr.total > 0) loadingStatus.textContent = `Mengunduh model... ${Math.round((xhr.loaded / xhr.total) * 100)}%`;
+        });
+        if (state.currentOrganId !== organId) return;
+        if (gltf.placeholder) document.getElementById('header-active-latin').textContent += ' · sebagian model sementara';
+
+        loadingBar.style.width = '96%';
+        loadingStatus.textContent = 'Menormalisasi skala & memetakan hotspot...';
+
+        clearCurrentOrgan();
+
+        // Kloning scene dari cache agar bersih setiap kali dimuat
+        const rawScene = gltf.scene.clone(true);
+
+        // Hitung bounding box awal & normalisasi ke FIT_SIZE = 3.8 tepat di (0,0,0)
+        const box = new THREE.Box3().setFromObject(rawScene);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        const maxDim = Math.max(size.x, size.y, size.z) || 1;
+        const scaleFactor = FIT_SIZE / maxDim;
+
+        rawScene.scale.setScalar(scaleFactor);
+        rawScene.updateMatrixWorld(true);
+
+        const scaledBox = new THREE.Box3().setFromObject(rawScene);
+        const scaledCenter = new THREE.Vector3();
+        scaledBox.getCenter(scaledCenter);
+        rawScene.position.sub(scaledCenter);
+
+        const wrapper = new THREE.Group();
+        wrapper.add(rawScene);
+        organPivotGroup.add(wrapper);
+        currentOrganWrapper = wrapper;
+
+        // Konfigurasi tekstur anisotropy, shadow & simpan kloning material PBR
+        const maxAnisotropy = renderer.capabilities.getMaxAnisotropy();
+        const textureKeys = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'];
+
+        rawScene.traverse((child) => {
+          if (child.isMesh && !child.userData.noPick) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+
+            if (child.material) {
+              const clonedMat = child.material.clone();
+              clonedMat.side = THREE.DoubleSide;
+
+              textureKeys.forEach((key) => {
+                if (clonedMat[key]) {
+                  clonedMat[key].anisotropy = maxAnisotropy;
+                  clonedMat[key].needsUpdate = true;
+                }
+              });
+
+              child.userData.clonedMaterial = clonedMat;
+              child.material = clonedMat;
+            }
+            currentOrganMeshes.push(child);
+          }
+        });
+
+        // Jalankan AnimationMixer jika model GLB memiliki animasi bawaan
+        if (gltf.animations && gltf.animations.length > 0) {
+          currentMixer = new THREE.AnimationMixer(rawScene);
+          gltf.animations.forEach((clip) => {
+            const action = currentMixer.clipAction(clip);
+            action.play();
+          });
+        }
+
+        // Terapkan mode visual aktif (Cross-Section / X-Ray / Wireframe)
+        applyVisualModesToOrgan();
+
+        // Bangun pin hotspot 3D di permukaan organ
+        buildHotspotsForOrgan(organData, currentOrganMeshes);
+
+        loadingBar.style.width = '100%';
+        setTimeout(() => {
+          loadingOverlay.classList.add('opacity-0', 'pointer-events-none');
+        }, 220);
+      } catch (error) {
+        console.error('Gagal memuat model GLB:', error);
+        loadingStatus.textContent = 'Terjadi gangguan jaringan saat memuat model.';
+        showToast(`Gagal memuat spesimen ${organData.name}. Periksa koneksi internet.`);
+        setTimeout(() => {
+          loadingOverlay.classList.add('opacity-0', 'pointer-events-none');
+        }, 1200);
+      }
+    }
+
+    // =========================================================================
+    // 8. ANIMASI KAMERA SMOOTH ZOOM & RESET
+    // =========================================================================
+    const cameraAnim = {
+      active: false,
+      startTime: 0,
+      duration: 850,
+      startPos: new THREE.Vector3(),
+      endPos: new THREE.Vector3(),
+      startTarget: new THREE.Vector3(),
+      endTarget: new THREE.Vector3()
+    };
+
+    function startCameraTransition(endPos, endTarget, duration = 850) {
+      cameraAnim.active = true;
+      cameraAnim.startTime = performance.now();
+      cameraAnim.duration = duration;
+      cameraAnim.startPos.copy(camera.position);
+      cameraAnim.endPos.copy(endPos);
+      cameraAnim.startTarget.copy(controls.target);
+      cameraAnim.endTarget.copy(endTarget);
+    }
+
+    // Hentikan animasi kamera otomatis bila pengguna menggeser kamera secara manual
+    controls.addEventListener('start', () => {
+      cameraAnim.active = false;
+    });
+
+    function focusOnHotspot(pinNum) {
+      const item = activeHotspotAnchors.find((h) => h.num === pinNum);
+      if (!item) return;
+
+      organPivotGroup.updateMatrixWorld(true);
+      const worldPos = new THREE.Vector3();
+      item.anchorObj.getWorldPosition(worldPos);
+
+      // Transformasi arah normal ke orientasi pivot terkini
+      const worldNormal = item.localNormal
+        .clone()
+        .applyQuaternion(organPivotGroup.quaternion)
+        .normalize();
+
+      const targetPoint = worldPos.clone().lerp(new THREE.Vector3(0, 0, 0), 0.22);
+      const camPos = worldPos.clone().addScaledVector(worldNormal, 3.45);
+      // Pastikan kamera tidak menembus lantai pedestal
+      camPos.y = Math.max(camPos.y, -1.35);
+
+      startCameraTransition(camPos, targetPoint, 850);
+    }
+
+    function resetCameraView() {
+      state.selectedPinNum = null;
+      hideStructureDetailCard();
+      updateHotspotActiveClasses();
+      renderEducationPanel();
+      startCameraTransition(INITIAL_CAMERA_POS, INITIAL_CAMERA_TARGET, 800);
+    }
+
+    // =========================================================================
+    // 9. INTERAKSI HOTSPOT, KARTU DETAIL & KUIS
+    // =========================================================================
+    function handleHotspotClick(pinNum) {
+      // Jika sedang berada di tab Kuis Interaktif dan soal belum dijawab
+
+      state.selectedPinNum = pinNum;
+      updateHotspotActiveClasses();
+      focusOnHotspot(pinNum);
+      showStructureDetailCard(pinNum);
+
+      if (state.activeTab === 'struktur') {
+        renderEducationPanel();
+      }
+    }
+
+    function updateHotspotActiveClasses() {
+      activeHotspotAnchors.forEach((h) => {
+        h.domEl.classList.toggle('active', h.num === state.selectedPinNum);
+      });
+    }
+
+    function showStructureDetailCard(pinNum) {
+      const organData = ORGANS_DATA.find((o) => o.id === state.currentOrganId);
+      const spot = organData?.hotspots.find((s) => s.num === pinNum);
+      if (!spot) return;
+
+      document.getElementById('detail-pin-badge').textContent = spot.num;
+      document.getElementById('detail-struct-name').textContent = spot.name;
+      document.getElementById('detail-struct-latin').textContent = spot.latin;
+      document.getElementById('detail-struct-desc').textContent = spot.desc;
+      document.getElementById('detail-struct-region').textContent = spot.region;
+
+      const card = document.getElementById('structure-detail-card');
+      card.classList.remove('opacity-0', 'translate-y-4', 'pointer-events-none');
+    }
+
+    function hideStructureDetailCard() {
+      const card = document.getElementById('structure-detail-card');
+      card.classList.add('opacity-0', 'translate-y-4', 'pointer-events-none');
+    }
+
+    function handleQuizPinAttempt(pinNum) {
+      if (state.quiz.answered || state.quiz.completed) return;
+
+      const organData = ORGANS_DATA.find((o) => o.id === state.currentOrganId);
+      const currentQ = organData.quiz[state.quiz.questionIndex];
+      const isCorrect = pinNum === currentQ.answerNum;
+
+      state.quiz.answered = true;
+      state.quiz.lastClickedPin = pinNum;
+      state.quiz.isCorrect = isCorrect;
+      if (isCorrect) {
+        state.quiz.score += 25;
+      }
+
+      // Berikan umpan balik visual langsung pada pin 3D
+      activeHotspotAnchors.forEach((h) => {
+        h.domEl.classList.remove('quiz-correct', 'quiz-wrong');
+        if (h.num === currentQ.answerNum) {
+          h.domEl.classList.add('quiz-correct');
+        } else if (h.num === pinNum && !isCorrect) {
+          h.domEl.classList.add('quiz-wrong');
+        }
+      });
+
+      // Fokuskan kamera ke pin jawaban yang benar agar mahasiswa dapat mempelajarinya
+      focusOnHotspot(currentQ.answerNum);
+      renderEducationPanel();
+    }
+
+    // =========================================================================
+    // 10. RENDER UI: NAVIGASI 9 ORGAN & PANEL EDUKASI (3 TAB)
+    // =========================================================================
+    function renderOrganSelector() {
+      const bar = document.getElementById('organ-selector-bar');
+      bar.innerHTML = ORGANS_DATA.map((org) => {
+        const isActive = org.id === state.currentOrganId;
+        return `
+          <button
+            type="button"
+            data-organ-id="${org.id}"
+            class="organ-nav-btn shrink-0 px-3 py-2 rounded-xl text-left transition flex items-center gap-2.5 border ${
+              isActive
+                ? 'bg-gradient-to-r from-[#ff6b5b]/25 to-sky-500/20 border-[#ff6b5b]/60 text-white shadow-lg'
+                : 'bg-white/[0.03] hover:bg-white/[0.08] border-transparent text-slate-300'
+            }"
+          >
+            <div class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 ${
+              isActive ? 'bg-[#ff6b5b] text-white' : 'bg-white/10 text-slate-300'
+            }">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                <path stroke-linecap="round" stroke-linejoin="round" d="${org.icon}" />
+              </svg>
+            </div>
+            <div class="leading-tight">
+              <div class="text-xs font-semibold whitespace-nowrap">${org.name}</div>
+              <div class="text-[10px] font-mono-latin italic ${isActive ? 'text-sky-300' : 'text-slate-400'} whitespace-nowrap">${org.latin}</div>
+            </div>
+          </button>
+        `;
+      }).join('');
+
+      bar.querySelectorAll('.organ-nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const nextId = btn.dataset.organId;
+          if (nextId !== state.currentOrganId) {
+            loadOrganModel(nextId);
+          }
+        });
+      });
+    }
+
+    function renderEducationPanel() {
+      const contentEl = document.getElementById('edu-tab-content');
+      const organData = ORGANS_DATA.find((o) => o.id === state.currentOrganId);
+      if (!organData) return;
+
+      // Update gaya tombol tab
+      document.querySelectorAll('.edu-tab-btn').forEach((btn) => {
+        const active = btn.dataset.tab === state.activeTab;
+        if (active) {
+          btn.classList.add('bg-white/12', 'text-white', 'shadow');
+          btn.classList.remove('text-slate-400');
+        } else {
+          btn.classList.remove('bg-white/12', 'text-white', 'shadow');
+          btn.classList.add('text-slate-400');
+        }
+      });
+
+      // TAB 1: STRUKTUR & FUNGSI
+      if (state.activeTab === 'struktur') {
+        contentEl.innerHTML = `
+          <div class="rounded-xl bg-white/[0.04] border border-white/10 p-3.5">
+            <div class="flex items-center justify-between gap-2 mb-1.5">
+              <span class="text-[10px] font-mono-latin uppercase tracking-wider px-2 py-0.5 rounded bg-sky-500/15 text-sky-300 border border-sky-400/25">
+                ${organData.system}
+              </span>
+              <span class="text-[11px] font-mono-latin italic text-[#ff8e82]">${organData.latin}</span>
+            </div>
+            <h2 class="text-base font-bold text-white mb-1.5">${organData.name}</h2>
+            <p class="text-xs text-slate-300 leading-relaxed">${organData.summary}</p>
+          </div>
+
+          <div>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span>
+              <span>Fungsi Fisiologis Utama</span>
+            </h3>
+            <ul class="space-y-2">
+              ${organData.functions
+                .map(
+                  (fn) => `
+                <li class="text-xs text-slate-300 leading-relaxed bg-white/[0.025] border border-white/[0.07] rounded-xl p-2.5 flex items-start gap-2.5">
+                  <span class="text-sky-400 font-bold mt-0.5">•</span>
+                  <span>${fn}</span>
+                </li>
+              `
+                )
+                .join('')}
+            </ul>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#ff6b5b]"></span>
+                <span>Penanda Struktur 3D (${organData.hotspots.length} Titik)</span>
+              </h3>
+              <span class="text-[10px] text-slate-400">Klik untuk fokus</span>
+            </div>
+            <div class="space-y-2">
+              ${organData.hotspots
+                .map((spot) => {
+                  const isSelected = state.selectedPinNum === spot.num;
+                  return `
+                  <button
+                    type="button"
+                    data-pin-select="${spot.num}"
+                    class="w-full text-left rounded-xl p-3 border transition flex items-start gap-3 ${
+                      isSelected
+                        ? 'bg-[#ff6b5b]/15 border-[#ff6b5b]/60 shadow-md'
+                        : 'bg-white/[0.03] hover:bg-white/[0.07] border-white/10'
+                    }"
+                  >
+                    <span class="w-6 h-6 rounded-full font-mono-latin text-xs font-bold flex items-center justify-center shrink-0 mt-0.5 ${
+                      isSelected ? 'bg-[#ff6b5b] text-white' : 'bg-white/10 text-sky-300'
+                    }">${spot.num}</span>
+                    <div class="min-w-0 flex-1">
+                      <div class="text-xs font-semibold text-white truncate">${spot.name}</div>
+                      <div class="text-[11px] font-mono-latin italic text-sky-300/90 truncate">${spot.latin}</div>
+                    </div>
+                  </button>
+                `;
+                })
+                .join('')}
+            </div>
+          </div>
+        `;
+
+        contentEl.querySelectorAll('[data-pin-select]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const num = Number(btn.dataset.pinSelect);
+            handleHotspotClick(num);
+          });
+        });
+      }
+
+      // TAB 2: KONDISI KLINIS / PATOLOGI
+      else if (state.activeTab === 'klinis') {
+        contentEl.innerHTML = `
+          <div class="rounded-xl bg-rose-500/10 border border-rose-400/25 p-3">
+            <p class="text-xs text-rose-200 leading-relaxed">
+              Korelasi klinis dan patofisiologi utama pada <strong class="text-white">${organData.name}</strong> (<span class="font-mono-latin italic">${organData.latin}</span>).
+            </p>
+          </div>
+
+          <div class="space-y-3">
+            ${organData.conditions
+              .map(
+                (cond, idx) => `
+              <div class="rounded-xl bg-white/[0.035] border border-white/10 p-3.5 hover:border-white/20 transition">
+                <div class="flex items-start justify-between gap-2 mb-1.5">
+                  <span class="text-[10px] font-mono-latin uppercase px-2 py-0.5 rounded bg-[#ff6b5b]/15 text-[#ff8e82] border border-[#ff6b5b]/30">
+                    ${cond.tag}
+                  </span>
+                  <span class="text-[11px] font-mono-latin text-slate-500">#0${idx + 1}</span>
+                </div>
+                <h4 class="text-sm font-bold text-white mb-0.5">${cond.name}</h4>
+                <p class="text-[11px] font-mono-latin italic text-sky-300 mb-2">${cond.latin}</p>
+                <p class="text-xs text-slate-300 leading-relaxed">${cond.desc}</p>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        `;
+      }
+
+      // TAB 3: KUIS (5 soal mudah, jawaban nama organ)
+      else if (state.activeTab === 'kuis') {
+        const total = KUIS.length;
+        const per = 100 / total;
+        if (state.quiz.completed) {
+          contentEl.innerHTML = `
+            <div class="rounded-2xl bg-gradient-to-b from-sky-500/15 to-transparent border border-sky-400/30 p-5 text-center">
+              <div class="text-4xl mb-2">${state.quiz.score >= 80 ? '🌟' : state.quiz.score >= 60 ? '👍' : '💪'}</div>
+              <h3 class="text-base font-bold text-white mb-1">Kuis Selesai!</h3>
+              <p class="text-sm text-slate-200 mb-1">Nilai kamu: <span class="font-bold text-emerald-400">${state.quiz.score}</span> dari 100</p>
+              <p class="text-xs text-slate-400 mb-4">${state.quiz.score >= 80 ? 'Hebat sekali, kamu jago!' : 'Ayo coba lagi, pasti bisa lebih baik!'}</p>
+              <button id="quiz-restart-btn" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-[#ff6b5b] to-rose-600 text-white text-sm font-semibold">Main Lagi</button>
+            </div>`;
+          document.getElementById('quiz-restart-btn').addEventListener('click', () => {
+            state.quiz = { questionIndex: 0, score: 0, answered: false, picked: null, isCorrect: false, completed: false };
+            renderEducationPanel();
+          });
+          return;
+        }
+        const q = KUIS[state.quiz.questionIndex];
+        contentEl.innerHTML = `
+          <div class="flex items-center justify-between bg-white/[0.04] border border-white/10 rounded-xl px-3.5 py-2.5">
+            <span class="text-xs font-bold text-white">Soal ${state.quiz.questionIndex + 1} dari ${total}</span>
+            <span class="text-sm font-bold text-emerald-400">Nilai: ${state.quiz.score}</span>
+          </div>
+          <div class="rounded-xl bg-sky-500/10 border border-sky-400/25 p-4">
+            <p class="text-[15px] text-white font-semibold leading-relaxed">${q.q}</p>
+          </div>
+          <div class="grid grid-cols-1 gap-2">
+            ${q.options.map((o) => {
+              let cls = 'bg-white/[0.06] border-white/20 text-white active:bg-white/20';
+              if (state.quiz.answered) {
+                if (o === q.answer) cls = 'bg-emerald-500/25 border-emerald-400 text-emerald-100';
+                else if (o === state.quiz.picked) cls = 'bg-rose-500/25 border-rose-400 text-rose-100';
+                else cls = 'bg-white/[0.02] border-white/5 text-slate-500';
+              }
+              return `<button type="button" data-quiz-opt="${o}" ${state.quiz.answered ? 'disabled' : ''} class="py-3.5 px-4 rounded-xl border text-left text-[15px] font-semibold transition ${cls}">${o}</button>`;
+            }).join('')}
+          </div>
+          ${state.quiz.answered ? `
+            <div class="rounded-xl p-3.5 border ${state.quiz.isCorrect ? 'bg-emerald-500/15 border-emerald-400/40 text-emerald-100' : 'bg-rose-500/15 border-rose-400/40 text-rose-100'}">
+              <div class="text-sm font-bold mb-1">${state.quiz.isCorrect ? '✓ Benar! Pintar sekali!' : `✕ Belum tepat. Jawabannya: ${q.answer}`}</div>
+              <p class="text-xs leading-relaxed opacity-90 mb-3">${q.info}</p>
+              <button id="quiz-next-btn" class="w-full py-2.5 px-3 rounded-xl bg-white/15 text-white text-sm font-semibold">${state.quiz.questionIndex + 1 < total ? 'Soal Berikutnya →' : 'Lihat Nilai'}</button>
+            </div>` : ''}
+        `;
+        contentEl.querySelectorAll('[data-quiz-opt]').forEach((btn) => btn.addEventListener('click', () => {
+          const pick = btn.dataset.quizOpt;
+          state.quiz.answered = true;
+          state.quiz.picked = pick;
+          state.quiz.isCorrect = pick === q.answer;
+          if (state.quiz.isCorrect) state.quiz.score += per;
+          renderEducationPanel();
+        }));
+        document.getElementById('quiz-next-btn')?.addEventListener('click', () => {
+          if (state.quiz.questionIndex + 1 < total) {
+            state.quiz.questionIndex += 1;
+            state.quiz.answered = false;
+            state.quiz.picked = null;
+          } else {
+            state.quiz.completed = true;
+          }
+          renderEducationPanel();
+        });
+      }
+    }
+
+    // =========================================================================
+    // 11. EVENT LISTENER TOOLBAR KONTROL 3D & NAVIGASI RESPONSIF
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const banner = document.getElementById('toast-banner');
+      document.getElementById('toast-message').textContent = msg;
+      banner.classList.remove('opacity-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        banner.classList.add('opacity-0');
+      }, 2800);
+    }
+
+    function updateToolbarButtonStates() {
+      const setBtnActive = (id, active, ringClass = 'bg-white/15 text-white ring-1 ring-white/30') => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (active) {
+          el.classList.add(...ringClass.split(' '));
+        } else {
+          el.classList.remove(...ringClass.split(' '));
+        }
+      };
+
+      setBtnActive('btn-cross-section', state.crossSectionEnabled, 'bg-[#ff6b5b]/25 text-white ring-1 ring-[#ff6b5b]/60');
+      setBtnActive('btn-xray', state.xrayEnabled, 'bg-sky-500/25 text-white ring-1 ring-sky-400/60');
+      setBtnActive('btn-wireframe', state.wireframeEnabled, 'bg-indigo-500/25 text-white ring-1 ring-indigo-400/60');
+      setBtnActive('btn-autorotate', state.autoRotateEnabled, 'bg-emerald-500/25 text-white ring-1 ring-emerald-400/60');
+
+      const csControls = document.getElementById('cross-section-controls');
+      csControls.classList.toggle('hidden', !state.crossSectionEnabled);
+    }
+
+    // Tombol Cross-Section
+    document.getElementById('btn-cross-section').addEventListener('click', () => {
+      state.crossSectionEnabled = !state.crossSectionEnabled;
+      updateToolbarButtonStates();
+      applyVisualModesToOrgan();
+      if (state.crossSectionEnabled) {
+        showToast('Mode Irisan Cross-Section Aktif — Geser slider untuk membelah organ');
+      }
+    });
+
+    // Sumbu Cross-Section (Y / X / Z)
+    document.querySelectorAll('.clip-axis-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.clipAxis = btn.dataset.axis;
+        document.querySelectorAll('.clip-axis-btn').forEach((b) => {
+          const active = b.dataset.axis === state.clipAxis;
+          b.classList.toggle('bg-[#ff6b5b]', active);
+          b.classList.toggle('text-white', active);
+          b.classList.toggle('text-slate-300', !active);
+        });
+        updateClippingPlane();
+      });
+    });
+
+    // Slider Cross-Section
+    document.getElementById('clip-slider').addEventListener('input', (e) => {
+      state.clipValue = parseFloat(e.target.value);
+      const sign = state.clipValue >= 0 ? '+' : '';
+      document.getElementById('clip-value-label').textContent = `${sign}${state.clipValue.toFixed(2)}`;
+      updateClippingPlane();
+    });
+
+    // Tombol X-Ray
+    document.getElementById('btn-xray').addEventListener('click', () => {
+      state.xrayEnabled = !state.xrayEnabled;
+      updateToolbarButtonStates();
+      applyVisualModesToOrgan();
+    });
+
+    // Tombol Wireframe
+    document.getElementById('btn-wireframe').addEventListener('click', () => {
+      state.wireframeEnabled = !state.wireframeEnabled;
+      updateToolbarButtonStates();
+      applyVisualModesToOrgan();
+    });
+
+    // Tombol Auto-Rotate
+    document.getElementById('btn-autorotate').addEventListener('click', () => {
+      state.autoRotateEnabled = !state.autoRotateEnabled;
+      updateToolbarButtonStates();
+    });
+
+    // Tombol Reset Kamera
+    document.getElementById('btn-reset-camera').addEventListener('click', () => {
+      resetCameraView();
+    });
+
+    // Navigasi Kartu Detail Struktur
+    document.getElementById('detail-close-btn').addEventListener('click', () => {
+      state.selectedPinNum = null;
+      hideStructureDetailCard();
+      updateHotspotActiveClasses();
+      renderEducationPanel();
+    });
+
+    document.getElementById('detail-prev-pin').addEventListener('click', () => {
+      const organData = ORGANS_DATA.find((o) => o.id === state.currentOrganId);
+      if (!organData || !state.selectedPinNum) return;
+      const total = organData.hotspots.length;
+      const prev = state.selectedPinNum === 1 ? total : state.selectedPinNum - 1;
+      handleHotspotClick(prev);
+    });
+
+    document.getElementById('detail-next-pin').addEventListener('click', () => {
+      const organData = ORGANS_DATA.find((o) => o.id === state.currentOrganId);
+      if (!organData || !state.selectedPinNum) return;
+      const total = organData.hotspots.length;
+      const next = state.selectedPinNum === total ? 1 : state.selectedPinNum + 1;
+      handleHotspotClick(next);
+    });
+
+    // Tab Panel Edukasi
+    document.querySelectorAll('.edu-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.activeTab = btn.dataset.tab;
+        activeHotspotAnchors.forEach((h) => h.domEl.classList.remove('quiz-correct', 'quiz-wrong'));
+        renderEducationPanel();
+      });
+    });
+
+    // Mobile Drawer Toggle
+    document.getElementById('mobile-panel-toggle').addEventListener('click', () => {
+      state.mobileDrawerOpen = !state.mobileDrawerOpen;
+      const drawer = document.getElementById('education-drawer');
+      if (state.mobileDrawerOpen) {
+        drawer.classList.remove('translate-x-[110%]');
+      } else {
+        drawer.classList.add('translate-x-[110%]');
+      }
+    });
+
+    // Responsif Resize Window
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    });
+
+    // =========================================================================
+    // 12. LOOP RENDER 60FPS & PROYEKSI KOORDINAT 3D -> 2D
+    // =========================================================================
+    const clock = new THREE.Clock();
+    const projVec = new THREE.Vector3();
+    const anchorWorldPos = new THREE.Vector3();
+    const toCameraVec = new THREE.Vector3();
+    const worldNormalVec = new THREE.Vector3();
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    function updateHotspotProjections() {
+      if (activeHotspotAnchors.length === 0) return;
+
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+
+      for (let i = 0; i < activeHotspotAnchors.length; i++) {
+        const item = activeHotspotAnchors[i];
+        item.anchorObj.getWorldPosition(anchorWorldPos);
+
+        // Proyeksi ke layar 2D
+        projVec.copy(anchorWorldPos).project(camera);
+
+        const isBehindCamera = projVec.z > 1;
+        const x = (projVec.x * 0.5 + 0.5) * width;
+        const y = (-projVec.y * 0.5 + 0.5) * height;
+
+        // Deteksi apakah pin berada di sisi belakang organ relatif terhadap kamera
+        toCameraVec.copy(camera.position).sub(anchorWorldPos).normalize();
+        worldNormalVec
+          .copy(item.localNormal)
+          .applyQuaternion(organPivotGroup.quaternion)
+          .normalize();
+
+        const facingDot = toCameraVec.dot(worldNormalVec);
+        const isOccluded = facingDot < -0.12 && !state.xrayEnabled;
+
+        item.domEl.style.display = isBehindCamera ? 'none' : 'flex';
+        item.domEl.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${isOccluded ? 0.86 : 1})`;
+        item.domEl.classList.toggle('occluded', isOccluded);
+      }
+    }
+
+    function animate() {
+      requestAnimationFrame(animate);
+      if (arCamOpen) return;
+
+      const delta = clock.getDelta();
+      const elapsed = clock.getElapsedTime();
+
+      // 1. Update AnimationMixer bawaan GLB (jika ada)
+      if (currentMixer) {
+        currentMixer.update(delta);
+      }
+
+      // 2. Efek denyut / napas organik yang halus pada organ
+      if (currentOrganWrapper) {
+        const pulseRate = state.currentOrganId === 'heart' ? 3.2 : 1.6;
+        const pulseAmp = state.currentOrganId === 'heart' ? 0.016 : 0.009;
+        const breath = 1 + Math.sin(elapsed * pulseRate) * pulseAmp;
+        organPivotGroup.scale.set(breath, 1 + Math.cos(elapsed * pulseRate) * (pulseAmp * 0.7), breath);
+      }
+
+      // 3. Auto-Rotate halus
+      if (state.autoRotateEnabled && !cameraAnim.active) {
+        organPivotGroup.rotation.y += delta * 0.35;
+      }
+
+      // 4. Animasi Smooth Camera Focus / Reset
+      if (cameraAnim.active) {
+        const now = performance.now();
+        const rawT = Math.min(1, (now - cameraAnim.startTime) / cameraAnim.duration);
+        const eased = easeInOutCubic(rawT);
+
+        camera.position.lerpVectors(cameraAnim.startPos, cameraAnim.endPos, eased);
+        controls.target.lerpVectors(cameraAnim.startTarget, cameraAnim.endTarget, eased);
+
+        if (rawT >= 1) {
+          cameraAnim.active = false;
+        }
+      }
+
+      // 5. Gerakan partikel debu mikroskopis melayang perlahan
+      const posAttr = dustPoints.geometry.attributes.position;
+      for (let i = 0; i < dustSpeeds.length; i++) {
+        let py = posAttr.getY(i) + delta * dustSpeeds[i] * 0.25;
+        if (py > 4.5) py = -3.8;
+        posAttr.setY(i, py);
+      }
+      posAttr.needsUpdate = true;
+      dustPoints.rotation.y = elapsed * 0.015;
+
+      controls.update();
+      updateHotspotProjections();
+      updateJourney(currentOrganWrapper);
+      renderer.render(scene, camera);
+    }
+
+
+    // =========================================================================
+    // 12b. MODE AR KAMERA (model-viewer)
+    // =========================================================================
+    const arOverlay = document.getElementById('ar-overlay');
+    const arViewer = document.getElementById('ar-viewer');
+    const arUnsupported = document.getElementById('ar-unsupported');
+    const arStatus = document.getElementById('ar-status');
+
+    function openAR() {
+      const organ = ORGANS_DATA.find((o) => o.id === state.currentOrganId);
+      if (!organ) return;
+      document.getElementById('ar-organ-name').textContent = `${organ.name} (${organ.latin})`;
+      arUnsupported.classList.add('hidden');
+      arStatus.textContent = 'Memuat model AR…';
+      arStatus.classList.remove('hidden');
+      arViewer.setAttribute('src', `models/${organ.file}.glb`);
+      arOverlay.classList.add('open');
+    }
+
+    function closeAR() {
+      arOverlay.classList.remove('open');
+    }
+
+    // Setelah model siap, cek apakah perangkat mendukung AR
+    arViewer.addEventListener('progress', (e) => {
+      const p = Math.round((e.detail.totalProgress || 0) * 100);
+      if (p < 100) arStatus.textContent = `Memuat model AR… ${p}%`;
+    });
+    arViewer.addEventListener('load', () => {
+      arStatus.classList.add('hidden');
+      setTimeout(() => {
+        if (!arViewer.canActivateAR) arUnsupported.classList.remove('hidden');
+      }, 300);
+    });
+    arViewer.addEventListener('error', (e) => {
+      console.error('model-viewer error', e);
+      arStatus.textContent = 'Gagal memuat model AR. Cek koneksi lalu tutup dan coba lagi.';
+      arStatus.classList.remove('hidden');
+    });
+
+    
+    document.getElementById('btn-close-ar').addEventListener('click', closeAR);
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAR(); });
+
+
+    // =========================================================================
+    // 12c. AR KAMERA INTERAKTIF (kamera + organ 3D + label + penjelasan)
+    // =========================================================================
+    const arcamEl = document.getElementById('arcam');
+    const arcamVideo = document.getElementById('arcam-video');
+    const arcamCanvas = document.getElementById('arcam-canvas');
+    const arcamPinsEl = document.getElementById('arcam-pins');
+    const arcamSvg = document.getElementById('arcam-lines');
+    const arcamNote = document.getElementById('arcam-note');
+    const arcamSheet = document.getElementById('arcam-sheet');
+
+    let arCamOpen = false;
+    let arcam = null;
+    let arcamStream = null;
+    let arcamOrganId = null;
+    let arcamToken = 0;
+    let arcamAnchors = [];
+    let arcamSelectedPin = null;
+    let arcamShowLabels = true;
+    let arcamAutoRotate = false;
+    let arcamRaf = 0;
+    const ARCAM_DEFAULT = { scale: 0.55, rotX: 0.12, rotY: 0, posX: 0, posY: 0.15 };
+    const arcamView = { ...ARCAM_DEFAULT };
+    const _v1 = new THREE.Vector3();
+    const _v2 = new THREE.Vector3();
+    const _v3 = new THREE.Vector3();
+
+    // --- Pelacakan posisi: WebXR (6DoF) atau giroskop (cadangan) ---
+    let arcamXRSupported = false;
+    let arcamXRSession = null;
+    let arcamNeedsPlace = false;
+    let arcamGyroStart = null;
+    const arcamAnchorPos = new THREE.Vector3();
+    let arcamBaseYaw = 0;
+    const XR_ORGAN_SIZE = 0.3; // meter, saat zoom normal
+
+    if (navigator.xr) {
+      navigator.xr.isSessionSupported('immersive-ar')
+        .then((ok) => { arcamXRSupported = ok; })
+        .catch(() => {});
+    }
+
+    async function arcamStartXR() {
+      let session = null;
+      try {
+        session = await navigator.xr.requestSession('immersive-ar', {
+          requiredFeatures: ['local', 'dom-overlay'],
+          domOverlay: { root: arcamEl }
+        });
+        if (!arCamOpen) { session.end(); return; }
+        arcamXRSession = session;
+        session.addEventListener('end', () => {
+          arcamXRSession = null;
+          arcam.r.setAnimationLoop(null);
+          if (arCamOpen) closeARCam();
+        });
+        arcam.r.xr.enabled = true;
+        arcam.r.xr.setReferenceSpaceType('local');
+        arcamNeedsPlace = true;
+        arcam.r.setAnimationLoop(arcamUpdate);
+        await arcam.r.xr.setSession(session);
+      } catch (err) {
+        console.error('WebXR gagal, pakai mode kamera biasa:', err);
+        if (session) session.end().catch(() => {});
+        arcamXRSession = null;
+        arcam.r.xr.enabled = false;
+        arcamEl.classList.remove('xr');
+        if (arCamOpen) arcamStartFallback();
+      }
+    }
+
+    const _gyroEuler = new THREE.Euler();
+    const _gyroFix = new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2);
+    const _gyroScreen = new THREE.Quaternion();
+    const _zAxis = new THREE.Vector3(0, 0, 1);
+    function arcamOnOrient(e) {
+      if (!arcam || e.alpha === null || e.beta === null) return;
+      const rad = THREE.MathUtils.degToRad;
+      const screenAngle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+      _gyroEuler.set(rad(e.beta), rad(e.alpha), -rad(e.gamma), 'YXZ');
+      const q = new THREE.Quaternion().setFromEuler(_gyroEuler)
+        .multiply(_gyroFix)
+        .multiply(_gyroScreen.setFromAxisAngle(_zAxis, -rad(screenAngle)));
+      if (!arcamGyroStart) arcamGyroStart = q.clone().invert();
+      arcam.cam.quaternion.copy(arcamGyroStart).multiply(q);
+    }
+
+    function arcamStartFallback() {
+      arcamStartCamera();
+      window.addEventListener('deviceorientation', arcamOnOrient);
+      cancelAnimationFrame(arcamRaf);
+      arcamFrame();
+    }
+
+    function arcamResetCamera() {
+      arcamGyroStart = null;
+      arcam.cam.position.set(0, 0, 6);
+      arcam.cam.quaternion.identity();
+      arcam.cam.fov = 45;
+      arcamResize();
+    }
+
+    // Taruh organ 80 cm di depan HP, lalu biarkan diam di titik itu
+    function arcamPlaceInFront() {
+      const xrCam = arcam.r.xr.getCamera();
+      const pos = new THREE.Vector3().setFromMatrixPosition(xrCam.matrixWorld);
+      const fwd = new THREE.Vector3(0, 0, -1).transformDirection(xrCam.matrixWorld);
+      fwd.y = 0;
+      if (fwd.lengthSq() < 0.0001) fwd.set(0, 0, -1);
+      fwd.normalize();
+      arcamAnchorPos.copy(pos).addScaledVector(fwd, 0.8);
+      arcamAnchorPos.y -= 0.1;
+      arcamBaseYaw = Math.atan2(-fwd.x, -fwd.z);
+    }
+
+    function arcamClampScale(v) {
+      const [min, max] = arcamXRSession ? [0.3, 0.83] : [0.25, 1.1];
+      return Math.max(min, Math.min(max, v));
+    }
+
+    function arcamInitThree() {
+      if (arcam) return;
+      const r = new THREE.WebGLRenderer({ canvas: arcamCanvas, alpha: true, antialias: true });
+      r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      r.outputColorSpace = THREE.SRGBColorSpace;
+      r.toneMapping = THREE.ACESFilmicToneMapping;
+      r.toneMappingExposure = 1.05;
+      r.setClearColor(0x000000, 0);
+      const sc = new THREE.Scene();
+      const pm = new THREE.PMREMGenerator(r);
+      sc.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+      const cam = new THREE.PerspectiveCamera(45, 1, 0.1, 50);
+      cam.position.set(0, 0, 6);
+      const dl = new THREE.DirectionalLight(0xffffff, 1.6);
+      dl.position.set(2, 4, 5);
+      sc.add(dl);
+      sc.add(new THREE.AmbientLight(0xffffff, 0.35));
+      const pivot = new THREE.Group();
+      sc.add(pivot);
+      arcam = { r, sc, cam, pivot, root: null };
+    }
+
+    function arcamResize() {
+      if (!arcam || arcam.r.xr.isPresenting) return;
+      const w = arcamEl.clientWidth || window.innerWidth;
+      const h = arcamEl.clientHeight || window.innerHeight;
+      arcam.r.setSize(w, h, false);
+      arcam.cam.aspect = w / h;
+      arcam.cam.updateProjectionMatrix();
+      arcamAnchors.forEach((a) => { a.lw = 0; });
+    }
+
+    async function arcamStartCamera() {
+      arcamNote.style.display = 'none';
+      try {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('unsupported');
+        arcamStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } },
+          audio: false
+        });
+        if (!arCamOpen) { arcamStopCamera(); return; }
+        arcamVideo.srcObject = arcamStream;
+        await arcamVideo.play();
+      } catch (err) {
+        console.error('Kamera gagal:', err);
+        arcamNote.textContent = 'Kamera tidak bisa dibuka. Izinkan akses kamera di browser (ikon gembok di address bar) lalu buka ulang. Organ tetap bisa dilihat tanpa kamera.';
+        arcamNote.style.display = 'block';
+      }
+    }
+
+    function arcamStopCamera() {
+      if (arcamStream) arcamStream.getTracks().forEach((t) => t.stop());
+      arcamStream = null;
+      arcamVideo.srcObject = null;
+    }
+
+    function arcamClearModel() {
+      if (!arcam) return;
+      if (arcam.root) {
+        arcam.root.traverse((c) => {
+          if (c.isMesh && c.material && c.userData.arMat) c.material.dispose();
+        });
+        arcam.pivot.remove(arcam.root);
+        arcam.root = null;
+      }
+      arcamAnchors = [];
+      arcamPinsEl.innerHTML = '';
+      arcamSvg.innerHTML = '';
+    }
+
+    async function arcamLoadOrgan(id) {
+      const organ = ORGANS_DATA.find((o) => o.id === id);
+      if (!organ) return;
+      const token = ++arcamToken;
+      arcamOrganId = id;
+      arcamSelectedPin = null;
+      arcamClearModel();
+      document.getElementById('arcam-name').textContent = organ.name;
+      document.getElementById('arcam-latin').textContent = organ.latin;
+      arcamRenderChips();
+      arcamRenderSheet('loading');
+
+      try {
+        const gltf = await getModel(id);
+        if (token !== arcamToken) return;
+
+        const raw = gltf.scene.clone(true);
+        const box = new THREE.Box3().setFromObject(raw);
+        const size = new THREE.Vector3();
+        box.getSize(size);
+        raw.scale.setScalar(FIT_SIZE / (Math.max(size.x, size.y, size.z) || 1));
+        raw.updateMatrixWorld(true);
+        const center = new THREE.Vector3();
+        new THREE.Box3().setFromObject(raw).getCenter(center);
+        raw.position.sub(center);
+
+        const root = new THREE.Group();
+        root.add(raw);
+        const meshes = [];
+        raw.traverse((c) => {
+          if (c.isMesh && !c.userData.noPick) {
+            if (c.material) {
+              c.material = c.material.clone();
+              c.material.side = THREE.DoubleSide;
+              c.userData.arMat = true;
+            }
+            meshes.push(c);
+          }
+        });
+
+        // Bangun hotspot saat transformasi masih identitas (sama seperti tampilan 3D utama)
+        arcam.pivot.position.set(0, 0, 0);
+        arcam.pivot.rotation.set(0, 0, 0);
+        arcam.pivot.scale.setScalar(1);
+        arcam.pivot.add(root);
+        arcam.pivot.updateMatrixWorld(true);
+        arcam.root = root;
+
+        const rc = new THREE.Raycaster();
+        organ.hotspots.forEach((spot) => {
+          const dir = new THREE.Vector3(...spot.dir).normalize();
+          const tp = new THREE.Vector3(...spot.target);
+          const origin = tp.clone().addScaledVector(dir, 5.5);
+          rc.set(origin, tp.clone().sub(origin).normalize());
+          let hits = rc.intersectObjects(meshes, false);
+          if (hits.length === 0) {
+            rc.set(dir.clone().multiplyScalar(5.5), dir.clone().negate());
+            hits = rc.intersectObjects(meshes, false);
+          }
+          const point = dir.clone().multiplyScalar(1.35);
+          const normal = dir.clone();
+          if (hits.length > 0) {
+            point.copy(hits[0].point);
+            if (hits[0].face) {
+              normal.copy(hits[0].face.normal).transformDirection(hits[0].object.matrixWorld).normalize();
+            }
+          }
+          const anchor = new THREE.Object3D();
+          anchor.position.copy(point);
+          root.add(anchor);
+
+          const pin = document.createElement('button');
+          pin.type = 'button';
+          pin.className = 'hotspot-pin';
+          pin.style.pointerEvents = 'auto';
+          pin.innerHTML = `<span>${spot.num}</span>`;
+          pin.addEventListener('click', (e) => { e.stopPropagation(); arcamSelectPin(spot.num); });
+          arcamPinsEl.appendChild(pin);
+
+          const label = document.createElement('div');
+          label.className = 'arcam-label';
+          label.textContent = `${spot.num}. ${spot.name}`;
+          label.addEventListener('click', (e) => { e.stopPropagation(); arcamSelectPin(spot.num); });
+          arcamPinsEl.appendChild(label);
+
+          const line = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+          line.setAttribute('class', 'arcam-line');
+          arcamSvg.appendChild(line);
+
+          arcamAnchors.push({ num: spot.num, data: spot, anchor, normal, pin, label, line, x: 0, y: 0, lw: 0 });
+        });
+
+        arcamRenderSheet('organ');
+        if (gltf.placeholder) document.getElementById('arcam-latin').textContent += ' · sebagian model sementara';
+        document.getElementById('arcam-floor').style.display = id === 'system' || gltf.placeholder ? 'none' : '';
+      } catch (err) {
+        console.error('AR kamera gagal memuat model:', err);
+        if (token === arcamToken) arcamRenderSheet('error');
+      }
+    }
+
+    function arcamRenderChips() {
+      const el = document.getElementById('arcam-chips');
+      el.innerHTML = ORGANS_DATA.map((o) => `
+        <button type="button" data-id="${o.id}" class="arcam-chip ${o.id === arcamOrganId ? 'active' : ''}">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="${o.icon}"/></svg>
+          <span>${o.name}</span>
+        </button>`).join('');
+      el.querySelectorAll('.arcam-chip').forEach((b) => {
+        b.addEventListener('click', () => { if (b.dataset.id !== arcamOrganId) arcamLoadOrgan(b.dataset.id); });
+      });
+    }
+
+    function arcamSelectPin(num) {
+      arcamSelectedPin = num;
+      arcamSheet.classList.remove('collapsed');
+      arcamSetSheet(true);
+      arcamRenderSheet('pin');
+    }
+
+    function arcamRenderSheet(mode) {
+      const organ = ORGANS_DATA.find((o) => o.id === arcamOrganId);
+      const title = document.getElementById('arcam-sheet-title');
+      const sub = document.getElementById('arcam-sheet-sub');
+      const body = document.getElementById('arcam-sheet-body');
+      if (!organ) return;
+
+      if (mode === 'loading') {
+        title.textContent = `Memuat ${organ.name}…`;
+        sub.textContent = '';
+        body.innerHTML = 'Mengunduh model 3D, mohon tunggu sebentar.';
+        return;
+      }
+      if (mode === 'error') {
+        title.textContent = 'Gagal memuat model';
+        sub.textContent = '';
+        body.innerHTML = 'Periksa koneksi internet lalu pilih organ lagi.';
+        return;
+      }
+      if (mode === 'pin') {
+        const spot = organ.hotspots.find((h) => h.num === arcamSelectedPin);
+        if (!spot) return arcamRenderSheet('organ');
+        const n = organ.hotspots.length;
+        title.textContent = `${spot.num}. ${spot.name}`;
+        sub.textContent = spot.latin;
+        body.innerHTML = `
+          <span class="arcam-tag">${spot.region}</span>
+          <div>${spot.desc}</div>
+          <div class="arcam-nav">
+            <button type="button" id="arcam-prev">← Sebelumnya</button>
+            <button type="button" id="arcam-back">Ringkasan</button>
+            <button type="button" id="arcam-next">Berikutnya →</button>
+          </div>`;
+        document.getElementById('arcam-prev').onclick = () => arcamSelectPin(((spot.num - 2 + n) % n) + 1);
+        document.getElementById('arcam-next').onclick = () => arcamSelectPin((spot.num % n) + 1);
+        document.getElementById('arcam-back').onclick = () => { arcamSelectedPin = null; arcamRenderSheet('organ'); };
+        return;
+      }
+      title.textContent = organ.name;
+      sub.textContent = `${organ.latin} · ${organ.system}`;
+      body.innerHTML = `
+        <div>${organ.summary}</div>
+        <div style="margin-top:8px;font-weight:700;color:#fff">Fungsi utama</div>
+        <ul>${organ.functions.map((f) => `<li>${f}</li>`).join('')}</ul>
+        <div style="margin-top:8px;color:#7dd3fc">Ketuk angka atau label pada organ untuk melihat penjelasan tiap bagian.</div>`;
+    }
+
+    function arcamLayoutLabels() {
+      const w = arcamEl.clientWidth;
+      const pad = 8;
+      const cols = [[], []];
+      arcamAnchors.forEach((a) => {
+        if (!arcamShowLabels || !a.visible) {
+          a.label.style.display = 'none';
+          a.line.style.display = 'none';
+          return;
+        }
+        a.label.style.display = '';
+        a.line.style.display = '';
+        cols[a.x < w / 2 ? 0 : 1].push(a);
+      });
+      cols.forEach((col, idx) => {
+        col.sort((p, q) => p.y - q.y);
+        let last = -1e9;
+        col.forEach((a) => {
+          const ly = Math.max(a.y, last + 34);
+          last = ly;
+          if (!a.lw) a.lw = a.label.offsetWidth || 90;
+          let ex;
+          if (idx === 0) { a.label.style.left = pad + 'px'; a.label.style.right = 'auto'; ex = pad + a.lw; }
+          else { a.label.style.right = pad + 'px'; a.label.style.left = 'auto'; ex = w - pad - a.lw; }
+          a.label.style.top = ly + 'px';
+          a.line.setAttribute('points', `${a.x},${a.y} ${ex + (idx === 0 ? 6 : -6)},${ly} ${ex},${ly}`);
+          const active = a.num === arcamSelectedPin;
+          const dim = !a.facing;
+          a.label.classList.toggle('active', active);
+          a.label.classList.toggle('dim', dim);
+          a.line.classList.toggle('active', active);
+          a.line.classList.toggle('dim', dim);
+        });
+      });
+    }
+
+    function arcamFrame() {
+      if (!arCamOpen) return;
+      arcamRaf = requestAnimationFrame(arcamFrame);
+      arcamUpdate();
+    }
+
+    function arcamUpdate(time, xrFrame) {
+      if (!arCamOpen || !arcam) return;
+      if (arcamXRSession && !xrFrame) return;
+      const { r, sc, cam, pivot } = arcam;
+      const inXR = !!xrFrame;
+      if (arcamAutoRotate) arcamView.rotY += 0.006;
+
+      if (inXR) {
+        const pose = xrFrame.getViewerPose(r.xr.getReferenceSpace());
+        const tracked = !!pose && !pose.emulatedPosition;
+        if (arcamNeedsPlace && tracked) {
+          r.xr.updateCamera(cam);
+          arcamPlaceInFront();
+          arcamNeedsPlace = false;
+        }
+        pivot.visible = !arcamNeedsPlace;
+        arcamPinsEl.style.visibility = arcamSvg.style.visibility = tracked && !arcamNeedsPlace ? '' : 'hidden';
+        pivot.position.copy(arcamAnchorPos);
+        pivot.rotation.set(arcamView.rotX, arcamBaseYaw + arcamView.rotY, 0, 'YXZ');
+        pivot.scale.setScalar((XR_ORGAN_SIZE / FIT_SIZE) * (arcamView.scale / ARCAM_DEFAULT.scale));
+      } else {
+        pivot.visible = true;
+        arcamPinsEl.style.visibility = arcamSvg.style.visibility = '';
+        pivot.position.set(arcamView.posX, arcamView.posY, 0);
+        pivot.rotation.set(arcamView.rotX, arcamView.rotY, 0, 'XYZ');
+        pivot.scale.setScalar(arcamView.scale);
+      }
+      pivot.updateMatrixWorld(true);
+      updateJourney(arcam.root, 'arcam');
+      r.render(sc, cam);
+      if (!arcam.root) return;
+
+      const w = arcamEl.clientWidth;
+      const h = arcamEl.clientHeight;
+      const camPos = _v3.setFromMatrixPosition(cam.matrixWorld).clone();
+      arcamAnchors.forEach((a) => {
+        a.anchor.getWorldPosition(_v1);
+        _v2.copy(a.normal).transformDirection(arcam.root.matrixWorld);
+        _v3.copy(camPos).sub(_v1).normalize();
+        a.facing = _v2.dot(_v3) > 0.05;
+        _v1.applyMatrix4(cam.matrixWorldInverse);
+        const inFront = _v1.z < 0;
+        _v1.applyMatrix4(cam.projectionMatrix);
+        a.x = (_v1.x * 0.5 + 0.5) * w;
+        a.y = (-_v1.y * 0.5 + 0.5) * h;
+        a.visible = inFront && a.x > 0 && a.x < w && a.y > 0 && a.y < h;
+        a.pin.style.display = a.visible ? '' : 'none';
+        a.pin.style.transform = `translate(${a.x}px, ${a.y}px)`;
+        a.pin.classList.toggle('occluded', !a.facing);
+        a.pin.classList.toggle('active', a.num === arcamSelectedPin);
+      });
+      arcamLayoutLabels();
+    }
+
+    // --- Gestur sentuh: 1 jari putar, 2 jari cubit zoom + geser ---
+    const arcamPtrs = new Map();
+    let arcamPinch = null;
+    function arcamPinchState() {
+      const [a, b] = [...arcamPtrs.values()];
+      return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2 };
+    }
+    arcamCanvas.addEventListener('pointerdown', (e) => {
+      if (e.isPrimary) arcamPtrs.clear();
+      arcamCanvas.setPointerCapture(e.pointerId);
+      arcamPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (arcamPtrs.size === 2) arcamPinch = arcamPinchState();
+    });
+    arcamCanvas.addEventListener('pointermove', (e) => {
+      const p = arcamPtrs.get(e.pointerId);
+      if (!p) return;
+      const dx = e.clientX - p.x;
+      const dy = e.clientY - p.y;
+      p.x = e.clientX;
+      p.y = e.clientY;
+      if (arcamPtrs.size === 1) {
+        arcamView.rotY += dx * 0.01;
+        arcamView.rotX = Math.max(-1.3, Math.min(1.3, arcamView.rotX + dy * 0.01));
+      } else if (arcamPtrs.size === 2 && arcamPinch) {
+        const cur = arcamPinchState();
+        arcamView.scale = arcamClampScale(arcamView.scale * (cur.d / arcamPinch.d));
+        const unitsPerPx = (2 * 6 * Math.tan(THREE.MathUtils.degToRad(22.5))) / (arcamEl.clientHeight || 800);
+        arcamView.posX += (cur.mx - arcamPinch.mx) * unitsPerPx;
+        arcamView.posY -= (cur.my - arcamPinch.my) * unitsPerPx;
+        if (arcamXRSession) {
+          const m = arcam.r.xr.getCamera().matrixWorld;
+          const right = new THREE.Vector3().setFromMatrixColumn(m, 0);
+          const up = new THREE.Vector3().setFromMatrixColumn(m, 1);
+          arcamAnchorPos.addScaledVector(right, (cur.mx - arcamPinch.mx) * 0.001);
+          arcamAnchorPos.addScaledVector(up, -(cur.my - arcamPinch.my) * 0.001);
+        }
+        arcamPinch = cur;
+      }
+    });
+    const arcamPtrEnd = (e) => {
+      arcamPtrs.delete(e.pointerId);
+      arcamPinch = arcamPtrs.size === 2 ? arcamPinchState() : null;
+    };
+    arcamCanvas.addEventListener('pointerup', arcamPtrEnd);
+    arcamCanvas.addEventListener('pointercancel', arcamPtrEnd);
+    arcamCanvas.addEventListener('lostpointercapture', arcamPtrEnd);
+    arcamCanvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      arcamView.scale = arcamClampScale(arcamView.scale * (e.deltaY < 0 ? 1.08 : 0.92));
+    }, { passive: false });
+
+    function openARCam() {
+      journeyView = 'arcam';
+      arCamOpen = true;
+      arcamEl.classList.add('open');
+      arcamInitThree();
+      arcamResetCamera();
+      arcamPtrs.clear();
+      arcamPinch = null;
+      Object.assign(arcamView, ARCAM_DEFAULT);
+      arcamSetSheet(true);
+      arcamNote.style.display = 'none';
+
+      // Harus dipanggil langsung dari ketukan tombol (syarat browser)
+      if (arcamXRSupported) {
+        arcamEl.classList.add('xr');
+        arcamStartXR();
+      } else {
+        if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+          DeviceOrientationEvent.requestPermission().catch(() => {});
+        }
+        arcamStartFallback();
+      }
+      arcamLoadOrgan(state.currentOrganId);
+    }
+
+    function arcamSetSheet(open) {
+      arcamSheet.classList.toggle('closed', !open);
+      document.getElementById('arcam-info').classList.toggle('show', !open);
+    }
+
+    function closeARCam() {
+      journeyView = 'main';
+      arCamOpen = false;
+      cancelAnimationFrame(arcamRaf);
+      window.removeEventListener('deviceorientation', arcamOnOrient);
+      arcamStopCamera();
+      if (arcamXRSession) arcamXRSession.end().catch(() => {});
+      if (arcam) {
+        arcam.r.setAnimationLoop(null);
+        arcam.r.xr.enabled = false;
+      }
+      arcamEl.classList.remove('open', 'xr');
+    }
+
+
+    // ===== MODE KARTU (MindAR image tracking) =====
+    let cardSession = null;
+    async function openCardAR() {
+      if (cardSession) return;
+      const root = document.getElementById('cardar');
+      const hint = document.getElementById('cardar-hint');
+      root.style.display = 'block';
+      hint.style.display = 'block';
+      hint.textContent = 'Menyiapkan kamera...';
+      journeyView = 'card';
+      const session = (cardSession = { closed: false });
+      try {
+        const { MindARThree } = await import('mindar-image-three');
+        const mt = new MindARThree({
+          container: document.getElementById('cardar-view'),
+          imageTargetSrc: 'targets.mind',
+          maxTrack: 1,
+          uiLoading: 'no', uiScanning: 'no', uiError: 'no'
+        });
+        session.mt = mt;
+        const { renderer, scene, camera } = mt;
+        renderer.toneMapping = THREE.ACESFilmicToneMapping;
+        renderer.toneMappingExposure = 1.05;
+        scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+        const sun = new THREE.DirectionalLight(0xffffff, 1.2);
+        sun.position.set(0.5, -1, 2);
+        scene.add(sun, new THREE.HemisphereLight(0xffffff, 0x445566, 0.8));
+
+        const gltf = await getModel('system');
+        // Kartu portrait 1131x1600: lebar 1, tinggi 1.41 satuan.
+        // Badan agak rebah di atas kartu (miring 35 derajat), jadi terlihat dari atas maupun dari samping.
+        const SCALE = 1.2 / 8.6;
+        const holder = new THREE.Group();
+        holder.rotation.x = Math.PI * 0.2;
+        holder.position.set(0, 0, 0.1);
+        holder.scale.setScalar(SCALE);
+        gltf.scene.position.y = -0.9;
+        holder.add(gltf.scene);
+        const anchor = mt.addAnchor(0);
+        anchor.group.add(holder);
+        anchor.onTargetFound = () => { hint.style.display = 'none'; };
+        anchor.onTargetLost = () => { hint.style.display = 'block'; hint.textContent = 'Arahkan kamera ke kartu'; };
+        session.anchor = anchor;
+        if (session.closed) return;
+        await mt.start();
+        if (session.closed) { mt.stop(); return; }
+        hint.textContent = 'Arahkan kamera ke kartu';
+        renderer.setAnimationLoop(() => {
+          updateJourney(anchor.group, 'card');
+          renderer.render(scene, camera);
+        });
+      } catch (err) {
+        console.error(err);
+        hint.style.display = 'block';
+        hint.textContent = 'Kamera tidak bisa dibuka. Izinkan akses kamera lalu coba lagi.';
+      }
+    }
+
+    async function closeCardAR() {
+      const session = cardSession;
+      if (!session) return;
+      session.closed = true;
+      cardSession = null;
+      journeyView = 'main';
+      document.getElementById('cardar').style.display = 'none';
+      if (session.mt) {
+        try { session.mt.renderer.setAnimationLoop(null); await session.mt.stop(); } catch (e) { /* abaikan */ }
+        document.getElementById('cardar-view').innerHTML = '';
+      }
+    }
+    document.getElementById('btn-open-card').addEventListener('click', openCardAR);
+    document.getElementById('cardar-close').addEventListener('click', closeCardAR);
+
+    document.getElementById('btn-open-ar').addEventListener('click', openARCam);
+    document.getElementById('arcam-close').addEventListener('click', closeARCam);
+    document.getElementById('arcam-floor').addEventListener('click', () => { closeARCam(); openAR(); });
+    document.getElementById('arcam-sheet-handle').addEventListener('click', () => arcamSheet.classList.toggle('collapsed'));
+    document.getElementById('arcam-toggle-labels').addEventListener('click', (e) => {
+      arcamShowLabels = !arcamShowLabels;
+      e.currentTarget.classList.toggle('on', arcamShowLabels);
+    });
+    document.getElementById('arcam-toggle-rotate').addEventListener('click', (e) => {
+      arcamAutoRotate = !arcamAutoRotate;
+      e.currentTarget.classList.toggle('on', arcamAutoRotate);
+    });
+    document.getElementById('arcam-reset').addEventListener('click', () => {
+      Object.assign(arcamView, ARCAM_DEFAULT);
+      arcamGyroStart = null;          // mode giroskop: pusatkan ulang
+      arcamNeedsPlace = !!arcamXRSession; // mode WebXR: taruh ulang di depan HP
+    });
+    document.getElementById('arcam-sheet-close').addEventListener('click', () => arcamSetSheet(false));
+    document.getElementById('arcam-info').addEventListener('click', () => arcamSetSheet(true));
+    document.querySelectorAll('.journey-btn').forEach((b) => b.addEventListener('click', () => {
+      journeyStart = performance.now();
+      if (arCamOpen) arcamSetSheet(false);
+    }));
+    window.addEventListener('resize', arcamResize);
+    window.addEventListener('orientationchange', () => setTimeout(arcamResize, 250));
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeARCam(); });
+
+    // =========================================================================
+    // 13. MULAI APLIKASI (MUAT HEART.GLB SECARA OTOMATIS)
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      renderOrganSelector();
+      renderEducationPanel();
+      updateToolbarButtonStates();
+      loadOrganModel('system');
+      animate();
+    });
+  </script>
+</body>
+</html>
