@@ -33,8 +33,13 @@ export function buatViewer(wadah, { saatPilih }) {
 
   // Menggambar hanya saat ada yang berubah, supaya baterai HP awet
   const gambar = () => { if (!bingkai && !tutup && !beku) bingkai = requestAnimationFrame(langkah); };
+  let lalu = 0, tiapLangkah = null;
+  const jarak = () => new THREE.Spherical().setFromVector3(kamera.position.clone().sub(kendali.target));
   function langkah(kini) {
     bingkai = 0;
+    const dt = Math.min(0.1, (kini - lalu) / 1000);
+    lalu = kini;
+    if (tiapLangkah?.(dt)) gambar();
     if (gerak) {
       const t = Math.min(1, (kini - gerak.mulai) / gerak.lama);
       const k = t * t * (3 - 2 * t);
@@ -42,7 +47,8 @@ export function buatViewer(wadah, { saatPilih }) {
       s.theta = gerak.dari.theta + gerak.beda * k;
       s.phi = gerak.dari.phi + (gerak.ke.phi - gerak.dari.phi) * k;
       s.radius = gerak.dari.radius + (gerak.ke.radius - gerak.dari.radius) * k;
-      kamera.position.setFromSpherical(s);
+      kendali.target.lerpVectors(gerak.dariTitik, gerak.keTitik, k);
+      kamera.position.setFromSpherical(s).add(kendali.target);
       if (t >= 1) gerak = null;
       gambar();
     }
@@ -53,13 +59,13 @@ export function buatViewer(wadah, { saatPilih }) {
   kendali.addEventListener('change', gambar);
   kendali.addEventListener('start', () => { gerak = null; kendali.enableDamping = true; gambar(); });
 
-  function keArah(theta, phi, radius) {
+  function keArah(theta, phi, radius, keTitik = kendali.target.clone()) {
     kendali.enableDamping = false; // buang sisa luncuran, supaya berhenti tepat di tujuan
     kendali.update();
-    const dari = new THREE.Spherical().setFromVector3(kamera.position);
+    const dari = jarak();
     let beda = theta - dari.theta;
     beda = Math.atan2(Math.sin(beda), Math.cos(beda)); // jalan terpendek
-    gerak = { mulai: performance.now(), lama: tenang ? 1 : 600, dari, ke: { phi, radius }, beda };
+    gerak = { mulai: performance.now(), lama: tenang ? 1 : 700, dari, dariTitik: kendali.target.clone(), keTitik, ke: { phi, radius }, beda };
     gambar();
   }
 
@@ -70,12 +76,12 @@ export function buatViewer(wadah, { saatPilih }) {
     kamera.aspect = w / h;
     kamera.updateProjectionMatrix();
     if (organ) {
-      const u = organ.userData.kotak.getSize(new THREE.Vector3());
+      const u = (organ.userData.kotakPandang || organ.userData.kotak).getSize(new THREE.Vector3());
       const tan = Math.tan(THREE.MathUtils.degToRad(kamera.fov / 2));
       const baru = Math.max(u.y, u.x / kamera.aspect) / 2 / tan * 1.14 + u.z / 2;
-      kamera.position.multiplyScalar(baru / jarakAwal);
+      kamera.position.sub(kendali.target).multiplyScalar(baru / jarakAwal).add(kendali.target);
       jarakAwal = baru;
-      kendali.minDistance = jarakAwal * 0.4;
+      kendali.minDistance = jarakAwal * 0.2;
       kendali.maxDistance = jarakAwal * 1.35;
     }
     gambar();
@@ -128,30 +134,41 @@ export function buatViewer(wadah, { saatPilih }) {
       organ = baru;
       adegan.add(organ);
       pasangTitik(bagian);
-      const geser = organ.userData.kotak.getCenter(new THREE.Vector3()).negate();
+      const geser = (organ.userData.kotakPandang || organ.userData.kotak).getCenter(new THREE.Vector3()).negate();
       organ.position.copy(geser);
       titik.forEach((t) => t.pos.add(geser));
+      kendali.target.set(0, 0, 0);
       kamera.position.set(0, 0, jarakAwal);
       atur();
       return true;
     },
     pilih(i) {
       terpilih = i;
-      if (i >= 0 && titik[i]) keArah(THREE.MathUtils.clamp(titik[i].pos.x * 0.22, -0.5, 0.5), Math.PI / 2 - THREE.MathUtils.clamp(titik[i].pos.y * 0.1, -0.25, 0.25), jarakAwal);
+      if (i >= 0 && titik[i]) keArah(THREE.MathUtils.clamp(titik[i].pos.x * 0.22, -0.5, 0.5), Math.PI / 2 - THREE.MathUtils.clamp(titik[i].pos.y * 0.1, -0.25, 0.25), jarakAwal, new THREE.Vector3());
       else if (organ) this.ulang();
       gambar();
     },
     zoom(k) {
-      const s = new THREE.Spherical().setFromVector3(kamera.position);
+      const s = jarak();
       keArah(s.theta, s.phi, THREE.MathUtils.clamp(s.radius * k, kendali.minDistance, kendali.maxDistance));
     },
-    ulang() { keArah(0, Math.PI / 2, jarakAwal); },
+    ulang() { keArah(0, Math.PI / 2, jarakAwal, new THREE.Vector3()); },
+    /** Dekati satu bagian: pusat (Vector3) dan tinggi bidang yang ingin terlihat. */
+    dekati(pusat, tinggi) {
+      const perlu = tinggi / 2 / Math.tan(THREE.MathUtils.degToRad(kamera.fov / 2)) / Math.min(1, kamera.aspect * 1.15);
+      keArah(0, Math.PI / 2, THREE.MathUtils.clamp(perlu, kendali.minDistance, kendali.maxDistance), pusat);
+    },
+    organ: () => organ,
+    tampilkanTitik(ya) { lapisan.hidden = !ya; },
+    /** fn(dt) dipanggil tiap bingkai; kembalikan true selama masih bergerak. */
+    tiapLangkah(fn) { tiapLangkah = fn; gambar(); },
+    gambar,
     /** Dipakai saat AR terbuka: berhenti menggambar dan kosongkan memori GPU. Terisi lagi sendiri saat dilanjutkan. */
     jeda(ya) {
       beku = ya;
       if (ya) { cancelAnimationFrame(bingkai); bingkai = 0; if (organ) lepasOrgan(organ); } else atur();
     },
-    info: () => ({ segitiga: r.info.render.triangles, tekstur: r.info.memory.textures, kena: titik.map((t) => t.kena), sudut: new THREE.Spherical().setFromVector3(kamera.position), jarakAwal }),
+    info: () => ({ segitiga: r.info.render.triangles, tekstur: r.info.memory.textures, kena: titik.map((t) => t.kena), sudut: jarak(), jarakAwal }),
     lepas() {
       tutup = true;
       cancelAnimationFrame(bingkai);

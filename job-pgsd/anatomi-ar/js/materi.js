@@ -14,7 +14,7 @@
 export const KONFIG = {
   JUDUL: 'Mengenal Sistem Pencernaan Manusia Berbasis Augmented Reality', // [PDF]
   JUDUL_PENDEK: 'Mengenal Sistem Pencernaan Manusia',                     // [PDF]
-  JUMLAH_SOAL: 5, // jumlah soal tiap kali main, diambil acak dari daftar SOAL
+  JUMLAH_SOAL: 10, // jumlah soal tiap kali main, diambil acak dari daftar SOAL
   // Isi misalnya '081234567890' kalau nomor guru mau dikunci. null = siswa mengetik sendiri.
   NOMOR_GURU_TETAP: null
 };
@@ -50,7 +50,16 @@ export const TEKS = {
     siapkanKamera: 'Menyiapkan kamera...', arahkanKartu: 'Arahkan kamera ke kartu',
     kameraGagal: 'Kamera tidak bisa dibuka. Izinkan kamera di browser, lalu buka lagi. Model tetap bisa dilihat tanpa kamera.',
     kartuGagal: 'Mode kartu belum bisa dibuka. Izinkan kamera di browser dan periksa internetmu, lalu coba lagi.',
+    makan: 'Makan',
     modelGagal: 'Model belum bisa dibuka. Periksa internetmu, lalu coba lagi.'
+  },
+  perjalanan: {                                                        // [DRAF]
+    judul: 'Perjalanan Makanan', mulai: 'Mulai Perjalanan', ulangi: 'Ulangi', tahap: 'Tahap', dari: 'dari',
+    putar: 'Lanjutkan', jeda: 'Jeda', sebelum: 'Tahap sebelumnya', sesudah: 'Tahap berikutnya',
+    laju: 'Kecepatan', lambat: '0,5×', biasa: '1×', henti: 'Berhenti di tiap tahap',
+    lihatCerita: 'Tampilkan cerita', tutupCerita: 'Tutup cerita', keluar: 'Selesai',
+    kenali: 'Kenali bagiannya', petunjukNomor: 'Sentuh nomor pada tubuh atau nama di bawah ini.',
+    selesai: 'Hore, perjalanannya selesai!'
   },
   // Kotak sementara. Hilang satu per satu saat fase berikutnya selesai.  [DRAF]
   disiapkan: {
@@ -289,16 +298,33 @@ export const PERJALANAN = {
   catatan: 'Hati, kantung empedu, dan pankreas membantu proses pencernaan, tetapi makanan tidak melewati organ-organ tersebut. Hati menghasilkan empedu, kantung empedu menyimpan empedu, dan pankreas menghasilkan cairan yang mengandung enzim pencernaan.'
 };
 
-// ---------- Naskah animasi makan ----------                           // [DRAF, BRIEF 6.4] dipakai di Fase 4
+// ---------- Naskah animasi makan ----------                           // [DRAF, BRIEF 6.4]
+// Lama tiap tahap dihitung dari panjang naskahnya (js/pemutar.js). warna = arti warna butiran di animasi.
 export const TAHAP_ANIMASI = [
-  { judul: 'Mulut', organ: ['mulut'], naskah: 'Makanan masuk lewat mulut. Gigi mengunyah makanan sampai kecil dan halus. Air liur membasahi makanan supaya lunak dan mulai membantu mencerna zat tepung. Lidah mendorong makanan ke belakang agar bisa ditelan.' },
-  { judul: 'Kerongkongan', organ: ['kerongkongan'], naskah: 'Makanan yang ditelan masuk ke kerongkongan, saluran yang menghubungkan mulut dengan lambung. Otot dinding kerongkongan meremas dan mendorong makanan ke bawah. Gerakan ini disebut gerak peristaltik.' },
-  { judul: 'Lambung', organ: ['lambung'], naskah: 'Lambung menampung makanan untuk sementara. Ototnya mengaduk makanan dan mencampurnya dengan cairan lambung. Cairan ini membantu memecah makanan, terutama protein, sehingga makanan menjadi campuran yang lebih halus.' },
-  { judul: 'Usus Halus: dibantu organ pendukung', organ: ['usus_halus', 'hati', 'kantung_empedu', 'pankreas'], naskah: 'Makanan masuk ke usus halus. Hati membuat empedu yang disimpan di kantung empedu untuk membantu mencerna lemak. Pankreas mengeluarkan cairan berisi enzim. Ketiganya membantu, tetapi makanan tidak melewatinya.' },
-  { judul: 'Usus Halus: penyerapan', organ: ['usus_halus'], naskah: 'Dinding usus halus punya vili, bagian kecil seperti jari. Vili menyerap sari-sari makanan ke dalam darah, lalu darah membawanya ke seluruh tubuh.' },
-  { judul: 'Usus Besar', organ: ['usus_besar'], naskah: 'Sisa makanan masuk ke usus besar. Sebagian air diserap kembali, sisa makanan makin padat dan dibentuk menjadi kotoran. Bakteri baik di sini membantu menjaga pencernaan tetap sehat.' },
-  { judul: 'Rektum', organ: ['rektum_anus'], naskah: 'Kotoran disimpan sementara di rektum. Saat rektum terisi, tubuh memberi tanda ingin buang air besar.' },
-  { judul: 'Anus', organ: ['rektum_anus'], naskah: 'Kotoran dikeluarkan dari tubuh lewat anus. Jangan menahan buang air besar, ya!' }
+  { judul: 'Mulut', organ: ['mulut'],
+    naskah: 'Makanan masuk lewat mulut. Gigi mengunyah makanan sampai kecil dan halus. Air liur membasahi makanan supaya lunak dan mulai membantu mencerna zat tepung. Lidah mendorong makanan ke belakang agar bisa ditelan.',
+    warna: [['#ffb52e', 'makanan'], ['#6ec6ff', 'air liur']] },
+  { judul: 'Kerongkongan', organ: ['kerongkongan'],
+    naskah: 'Makanan yang ditelan masuk ke kerongkongan, saluran yang menghubungkan mulut dengan lambung. Otot dinding kerongkongan meremas dan mendorong makanan ke bawah. Gerakan ini disebut gerak peristaltik.',
+    warna: [['#ffb52e', 'makanan']] },
+  { judul: 'Lambung', organ: ['lambung'],
+    naskah: 'Lambung menampung makanan untuk sementara. Ototnya mengaduk makanan dan mencampurnya dengan cairan lambung. Cairan ini membantu memecah makanan, terutama protein, sehingga makanan menjadi campuran yang lebih halus.',
+    warna: [['#ffb52e', 'makanan'], ['#b9d94a', 'cairan lambung']] },
+  { judul: 'Usus Halus: dibantu organ pendukung', organ: ['usus_halus', 'hati', 'kantung_empedu', 'pankreas'],
+    naskah: 'Makanan masuk ke usus halus. Hati membuat empedu yang disimpan di kantung empedu untuk membantu mencerna lemak. Pankreas mengeluarkan cairan berisi enzim. Ketiganya membantu, tetapi makanan tidak melewatinya.',
+    warna: [['#ffb52e', 'makanan'], ['#3f9b35', 'cairan empedu'], ['#a86be0', 'cairan pankreas']] },
+  { judul: 'Usus Halus: penyerapan', organ: ['usus_halus'],
+    naskah: 'Dinding usus halus punya vili, bagian kecil seperti jari. Vili menyerap sari-sari makanan ke dalam darah, lalu darah membawanya ke seluruh tubuh.',
+    warna: [['#ffb52e', 'makanan'], ['#ff6a3d', 'sari-sari makanan']] },
+  { judul: 'Usus Besar', organ: ['usus_besar'],
+    naskah: 'Sisa makanan masuk ke usus besar. Sebagian air diserap kembali, sisa makanan makin padat dan dibentuk menjadi kotoran. Bakteri baik di sini membantu menjaga pencernaan tetap sehat.',
+    warna: [['#a8703a', 'sisa makanan'], ['#3aa0ff', 'air']] },
+  { judul: 'Rektum', organ: ['rektum_anus'],
+    naskah: 'Kotoran disimpan sementara di rektum. Saat rektum terisi, tubuh memberi tanda ingin buang air besar.',
+    warna: [['#7a4a21', 'kotoran']] },
+  { judul: 'Anus', organ: ['rektum_anus'],
+    naskah: 'Kotoran dikeluarkan dari tubuh lewat anus. Jangan menahan buang air besar, ya!',
+    warna: [['#7a4a21', 'kotoran']] }
 ];
 
 // ---------- Penyakit dan gangguan ----------                          // [PDF bagian 4]

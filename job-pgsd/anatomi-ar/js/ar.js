@@ -1,8 +1,11 @@
 // AR: kamera (WebXR di Android, giroskop di HP lain) dan kartu (MindAR).
 // Dipindahkan dari versi lama. Aturan WebXR yang tidak boleh dilanggar ditandai [XR].
 import * as THREE from 'three';
-import { ORGAN, TEKS } from './materi.js';
+import { ORGAN, TAHAP_ANIMASI, TEKS } from './materi.js';
 import { ikon } from './gambar.js';
+import { buatPemutar } from './pemutar.js';
+import { buatPerjalanan } from './perjalanan.js';
+import { arti } from './sistem.js';
 import { UKURAN, muatOrgan, lepasOrgan, titikOrgan, siapkanCahaya } from './model3d.js';
 
 const T = TEKS.ar;
@@ -60,8 +63,7 @@ function tutupAR() {
 export function tutupPaksa() { terbuka?.bersihkan(); }
 
 // ===== Lembar penjelasan bernomor (dipakai kedua mode) =====
-// denganDaftar: tampilkan daftar semua bagian (mode kartu tidak punya label nama di layar)
-function buatLembar(el, saatPilih, denganDaftar) {
+function buatLembar(el, saatPilih) {
   const lembar = document.createElement('section');
   lembar.className = 'ar-lembar';
   const buka = document.createElement('button');
@@ -73,15 +75,16 @@ function buatLembar(el, saatPilih, denganDaftar) {
   buka.onclick = () => tampil(true);
   let nama = '', bagian = [];
 
-  function isi(html) {
+  let saatSilang = null;
+  function isi(html, silang) {
+    saatSilang = silang;
     lembar.innerHTML = `<button type="button" class="tutup" aria-label="${TEKS.organ.tutup}">${ikon('silang')}</button>${html}`;
-    lembar.querySelector('.tutup').onclick = () => { saatPilih(-1); pilih(-1); tampil(false); };
+    lembar.querySelector('.tutup').onclick = () => { if (saatSilang) return saatSilang(); saatPilih(-1); tampil(false); };
     lembar.scrollTop = 0;
   }
   function pilih(i) {
     if (i < 0) {
-      isi(`<h2>${nama}</h2><p>${T.petunjuk}</p>${denganDaftar ? `<div class="bagian">${bagian.map((b, n) => `<button type="button"><span class="nomor">${n + 1}</span>${b.nama}</button>`).join('')}</div>` : ''}`);
-      lembar.querySelectorAll('.bagian button').forEach((b, n) => { b.onclick = () => saatPilih(n); });
+      isi(`<h2>${nama}</h2><p>${T.petunjuk}</p>`);
       return;
     }
     const b = bagian[i], n = bagian.length;
@@ -101,9 +104,198 @@ function buatLembar(el, saatPilih, denganDaftar) {
     tampil, pilih,
     atas: () => (el.classList.contains('lembar-tutup') ? buka : lembar).offsetTop,
     tulis(judul, teks) { isi(`<h2>${judul}</h2><p role="status">${teks}</p>`); },
+    /** Cerita satu tahap animasi makan beserta tombolnya. */
+    tahap(k, pemutar) {
+      const P = TEKS.perjalanan, t = TAHAP_ANIMASI[k.tahap];
+      if (k.selesai) tampil(true);
+      isi(`<h2><span class="nomor">${k.tahap + 1}</span>${k.selesai ? P.selesai : t.judul}</h2>${k.selesai ? '' : `<p>${t.naskah}</p>${arti(k.tahap)}`}
+        <div class="ar-pindah">
+          <button type="button" aria-label="${P.sebelum}">${ikon('mundur')}</button>
+          <button type="button" class="main"></button>
+          <button type="button" aria-label="${P.sesudah}">${ikon('maju')}</button>
+        </div>`, () => tampil(false)); // tombol silang hanya menutup cerita, animasinya jalan terus
+      const [kiri, main, kanan] = lembar.querySelectorAll('.ar-pindah button');
+      kiri.onclick = () => pemutar.sebelum();
+      main.onclick = () => pemutar.alihkan();
+      kanan.onclick = () => pemutar.sesudah();
+      this.tombolMain(k);
+    },
+    tombolMain(k) {
+      const P = TEKS.perjalanan, b = lembar.querySelector('.main');
+      if (b) b.textContent = k.selesai ? P.ulangi : k.main ? P.jeda : P.putar;
+    },
     pasang(o) { nama = o.nama; bagian = o.bagian; pilih(-1); lembar.dataset.siap = o.nama; }
   };
 }
+
+// ===== Nomor + nama yang menempel pada model (sama di AR kamera dan AR kartu) =====
+function buatPenanda(el, lembar, saatPilih) {
+  const garisEl = el.querySelector('.ar-garis'), lapisan = el.querySelector('.ar-titik');
+  let titik = [], terpilih = -1;
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), pusat = new THREE.Vector3(), mata = new THREE.Vector3();
+  const penanda = {
+    tampilNama: true,
+    satuSisi: false, // tubuh lengkap: semua nomor ada di sisi depan, jadi pudar hanya bila dilihat dari belakang
+    sembunyi: false,
+    pasang(bagian, letak) {
+      this.kosongkan();
+      titik = bagian.map((o, i) => {
+        const pin = document.createElement('button');
+        pin.type = 'button';
+        pin.className = 'titik';
+        pin.textContent = i + 1;
+        pin.setAttribute('aria-label', `${i + 1}. ${o.nama}`);
+        const nama = document.createElement('button');
+        nama.type = 'button';
+        nama.tabIndex = -1;
+        nama.className = 'ar-nama';
+        nama.textContent = `${i + 1}.\u00a0${o.nama}`;
+        // pointerup, bukan click: pada kartu yang bergoyang tombol bisa bergeser di antara tekan dan lepas
+        [pin, nama].forEach((x) => {
+          x.onpointerdown = (e) => { e.preventDefault(); x.setPointerCapture?.(e.pointerId); };
+          x.onpointerup = () => saatPilih(i);
+          x.onclick = (e) => { if (e.detail === 0) saatPilih(i); }; // papan ketik dan pembaca layar
+        });
+        const g = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+        lapisan.append(nama, pin);
+        garisEl.append(g);
+        return { pin, nama, garis: g, pos: letak[i], x: 0, y: 0, lebar: 0, tampak: false };
+      });
+    },
+    kosongkan() { lapisan.innerHTML = garisEl.innerHTML = ''; titik = []; terpilih = -1; },
+    pilih(i) { terpilih = i; },
+    ukurUlang() { titik.forEach((t) => { t.lebar = 0; }); },
+    info: () => titik.map((t) => t.tampak),
+    /** model: benda yang memuat titik (berpusat di 0). tampil: false bila model sedang tidak terlihat. */
+    perbarui(kamera, model, tampil) {
+      const ya = tampil && !this.sembunyi;
+      lapisan.style.visibility = garisEl.style.visibility = ya ? '' : 'hidden';
+      if (!ya || !model) return;
+      const w = el.clientWidth, h = el.clientHeight, kolom = [[], []];
+      const M = model.matrixWorld, batasBelakang = -0.04 * M.getMaxScaleOnAxis() * UKURAN;
+      mata.setFromMatrixPosition(kamera.matrixWorld);
+      pusat.setFromMatrixPosition(M);
+      mata.sub(pusat).normalize();
+      const dariBelakang = mata.dot(b.setFromMatrixColumn(M, 2).normalize()) < -0.05;
+      const tengah = (b.copy(pusat).project(kamera).x + 1) / 2 * w;
+      titik.forEach((t, i) => {
+        a.copy(t.pos).applyMatrix4(M);
+        const belakang = this.satuSisi ? dariBelakang : mata.dot(b.copy(a).sub(pusat)) < batasBelakang; // lebih jauh dari mata daripada pusat organ
+        a.applyMatrix4(kamera.matrixWorldInverse);
+        const depan = a.z < 0;
+        a.applyMatrix4(kamera.projectionMatrix);
+        t.x = (a.x + 1) / 2 * w;
+        t.y = (1 - a.y) / 2 * h;
+        t.tampak = depan && t.x > 0 && t.x < w && t.y > 0 && t.y < h;
+        t.pin.style.display = t.tampak ? '' : 'none';
+        t.pin.style.transform = `translate(${t.x}px, ${t.y}px)`;
+        const pudar = belakang && i !== terpilih;
+        [t.pin, t.nama, t.garis].forEach((x) => { x.classList.toggle('belakang', pudar); x.classList.toggle('aktif', i === terpilih); });
+        const pakai = this.tampilNama && t.tampak;
+        t.nama.style.display = t.garis.style.display = pakai ? '' : 'none';
+        if (pakai) kolom[t.x < tengah ? 0 : 1].push(t);
+      });
+      const terlihat = titik.filter((t) => t.tampak).sort((p, q) => p.y - q.y);
+      kolom.forEach((k, sisi) => {
+        k.sort((p, q) => p.y - q.y);
+        let akhir = -1e9;
+        k.forEach((t) => {
+          t.lebar ||= t.nama.offsetWidth;
+          const x0 = sisi ? w - 8 - t.lebar : 8;
+          let y = Math.max(t.y, akhir + 38);
+          for (const p of terlihat) { // nama jangan tertutup lingkaran nomor
+            if (p.x > x0 - 18 && p.x < x0 + t.lebar + 18 && Math.abs(p.y - y) < 36) y = p.y + 36;
+          }
+          t.ly = akhir = y;
+        });
+        // jangan sampai tertutup lembar penjelasan: dorong tumpukan ke atas bila perlu
+        let batas = lembar.atas() - 22;
+        for (let n = k.length - 1; n >= 0; n--) { k[n].ly = Math.min(k[n].ly, batas); batas = k[n].ly - 38; }
+        k.forEach((t) => {
+          const y = t.ly, x = sisi ? w - 8 - t.lebar : 8, tepi = sisi ? x : x + t.lebar;
+          t.nama.style.transform = `translate(${x}px, ${y}px) translateY(-50%)`;
+          t.garis.setAttribute('points', `${t.x},${t.y} ${tepi + (sisi ? -8 : 8)},${y} ${tepi},${y}`);
+        });
+      });
+    }
+  };
+  return penanda;
+}
+
+// ===== Sentuhan: satu jari memutar, dua jari memperbesar dan menggeser =====
+function pasangSentuhan(sasaran, { putar, cubit }) {
+  const jari = new Map();
+  let lama = null;
+  const ukur = () => { const [p, q] = [...jari.values()]; return { d: Math.hypot(p.x - q.x, p.y - q.y) || 1, x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }; };
+  sasaran.onpointerdown = (e) => {
+    if (e.isPrimary) jari.clear();
+    try { sasaran.setPointerCapture(e.pointerId); } catch { /* pointer sudah dilepas */ }
+    jari.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    lama = jari.size === 2 ? ukur() : null;
+  };
+  sasaran.onpointermove = (e) => {
+    const p = jari.get(e.pointerId);
+    if (!p) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y;
+    p.x = e.clientX;
+    p.y = e.clientY;
+    if (jari.size === 1) putar(dx * 0.01, dy * 0.01);
+    else if (jari.size === 2 && lama) { const kini = ukur(); cubit(kini.d / lama.d, kini.x - lama.x, kini.y - lama.y); lama = kini; }
+  };
+  sasaran.onpointerup = sasaran.onpointercancel = sasaran.onlostpointercapture = (e) => { jari.delete(e.pointerId); lama = jari.size === 2 ? ukur() : null; };
+  sasaran.onwheel = (e) => { e.preventDefault(); cubit(e.deltaY < 0 ? 1.08 : 0.92, 0, 0); };
+}
+
+// ===== Animasi makan di dalam AR (hanya untuk tubuh lengkap) =====
+function pasangMakan(el, lembar, penanda, model) {
+  const perjalanan = buatPerjalanan(model), tombol = el.querySelector('[data-alat=makan]');
+  let aktif = false, lalu = 0;
+  const pemutar = buatPemutar({
+    saatBerubah(k, ganti) {
+      if (!aktif) return;
+      if (ganti) lembar.tahap(k, pemutar); else lembar.tombolMain(k);
+      if (k.selesai) perjalanan.selesai();
+    }
+  });
+  function keluar() {
+    aktif = false;
+    pemutar.berhenti();
+    perjalanan.selesai();
+    penanda.sembunyi = false;
+    tombol.setAttribute('aria-pressed', 'false');
+    lembar.pilih(-1);
+  }
+  tombol.hidden = false;
+  tombol.setAttribute('aria-pressed', 'false');
+  tombol.onclick = () => {
+    if (aktif) return keluar();
+    aktif = penanda.sembunyi = true;
+    penanda.pilih(-1);
+    lembar.tampil(true);
+    tombol.setAttribute('aria-pressed', 'true');
+    pemutar.mulai();
+  };
+  return {
+    pemutar,
+    langkah() {
+      const kini = performance.now(), dt = Math.min(0.1, (kini - lalu) / 1000);
+      lalu = kini;
+      if (!aktif) return;
+      pemutar.maju(dt);
+      const k = pemutar.keadaan;
+      if (!k.selesai) perjalanan.setel(k.tahap, k.p, dt);
+    },
+    buang() { aktif = false; pemutar.berhenti(); tombol.hidden = true; perjalanan.buang(); }
+  };
+}
+
+const LAPISAN = '<svg class="ar-garis" aria-hidden="true"></svg><div class="ar-titik"></div>';
+const ALAT = (taruh) => `<div class="ar-alat">
+  <button type="button" data-alat="makan" hidden>${ikon('makan')}<span>${T.makan}</span></button>
+  <button type="button" data-alat="nama" aria-pressed="true">${ikon('label')}<span>${T.nama}</span></button>
+  <button type="button" data-alat="putar" aria-pressed="false">${ikon('ulang')}<span>${T.putar}</span></button>
+  ${taruh ? `<button type="button" data-alat="taruh">${ikon('ar')}<span>${T.ulang}</span></button>` : ''}
+</div>`;
 
 // ===== AR KAMERA =====
 let mesin = null;
@@ -126,25 +318,20 @@ export function bukaAR(organ, { mulai = organ[0], saatBuka, saatTutup } = {}) {
   const { r, adegan, poros, kamera } = siapkanMesin();
   const lihat = { ...AWAL };
   let tutup = false, sesi = null, perluTaruh = false, giroAwal = null, aliran = null, bingkai = 0;
-  let model = null, titik = [], terpilih = -1, tampilNama = true, putarOtomatis = false, permintaan = 0;
+  let model = null, makan = null, putarOtomatis = false, permintaan = 0;
   const jangkar = new THREE.Vector3();
   let arahAwal = 0;
 
   const el = bukaLapis('ar-kamera', `
     <video class="ar-video" playsinline muted></video>
-    <svg class="ar-garis" aria-hidden="true"></svg>
-    <div class="ar-titik"></div>
+    ${LAPISAN}
     <div class="ar-atas">${organ.length > 1 ? `<div class="pilih-organ">${organ.map((k) => `<button type="button" data-organ="${k}">${ORGAN[k].nama}</button>`).join('')}</div>` : ''}
       <p class="ar-catatan" role="status" hidden></p></div>
-    <div class="ar-alat">
-      <button type="button" data-alat="nama" aria-pressed="true">${ikon('label')}<span>${T.nama}</span></button>
-      <button type="button" data-alat="putar" aria-pressed="false">${ikon('ulang')}<span>${T.putar}</span></button>
-      <button type="button" data-alat="taruh">${ikon('ar')}<span>${T.ulang}</span></button>
-    </div>`, bersihkan);
+    ${ALAT(true)}`, bersihkan);
   const $ = (s) => el.querySelector(s);
-  const kanvas = r.domElement, video = $('.ar-video'), garis = $('.ar-garis'), lapisan = $('.ar-titik'), catatan = $('.ar-catatan');
+  const kanvas = r.domElement, video = $('.ar-video'), catatan = $('.ar-catatan');
   video.after(kanvas);
-  const lembar = buatLembar(el, pilih);
+  const lembar = buatLembar(el, pilih), penanda = buatPenanda(el, lembar, pilih);
   const catat = (t) => { catatan.hidden = !t; catatan.textContent = t || ''; };
 
   function ukur() {
@@ -152,7 +339,7 @@ export function bukaAR(organ, { mulai = organ[0], saatBuka, saatTutup } = {}) {
     r.setSize(el.clientWidth, el.clientHeight, false);
     kamera.aspect = el.clientWidth / el.clientHeight;
     kamera.updateProjectionMatrix();
-    titik.forEach((t) => { t.lebar = 0; });
+    penanda.ukurUlang();
   }
 
   // --- WebXR ---
@@ -234,24 +421,10 @@ export function bukaAR(organ, { mulai = organ[0], saatBuka, saatTutup } = {}) {
       model = baru;
       if (!sesi) lihat.skala = skalaAwal(); // di WebXR ukurannya tetap dalam meter
       poros.add(model);
-      titik = o.bagian.map((b, i) => {
-        const pin = document.createElement('button');
-        pin.type = 'button';
-        pin.className = 'titik';
-        pin.textContent = i + 1;
-        pin.setAttribute('aria-label', `${i + 1}. ${b.nama}`);
-        const nama = document.createElement('button');
-        nama.type = 'button';
-        nama.tabIndex = -1;
-        nama.className = 'ar-nama';
-        nama.textContent = `${i + 1}.\u00a0${b.nama}`;
-        pin.onclick = nama.onclick = () => pilih(i);
-        const g = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-        lapisan.append(nama, pin);
-        garis.append(g);
-        return { pin, nama, garis: g, pos: letak[i].pos.sub(pusat), x: 0, y: 0, lebar: 0, tampak: false };
-      });
+      penanda.pasang(o.bagian, letak.map((l) => l.pos.sub(pusat)));
       lembar.pasang(o);
+      penanda.satuSisi = kunci === 'sistem';
+      if (kunci === 'sistem') makan = pasangMakan(el, lembar, penanda, model);
     } catch (e) {
       if (nomor !== permintaan || tutup) return;
       console.error(e);
@@ -264,13 +437,12 @@ export function bukaAR(organ, { mulai = organ[0], saatBuka, saatTutup } = {}) {
     return Math.min(2.7 / u.y, 4.97 * kamera.aspect * 0.72 / u.x, 0.72);
   }
   function kosongkan() {
+    if (makan) { makan.buang(); makan = null; }
     if (model) { poros.remove(model); lepasOrgan(model); model = null; }
-    lapisan.innerHTML = garis.innerHTML = '';
-    titik = [];
-    terpilih = -1;
+    penanda.kosongkan();
   }
   function pilih(i) {
-    terpilih = i;
+    penanda.pilih(i);
     lembar.pilih(i);
   }
 
@@ -286,7 +458,6 @@ export function bukaAR(organ, { mulai = organ[0], saatBuka, saatTutup } = {}) {
     arahAwal = Math.atan2(-depan.x, -depan.z);
   }
 
-  const a = new THREE.Vector3(), b = new THREE.Vector3(), pusatDunia = new THREE.Vector3(), mata = new THREE.Vector3();
   function langkah(waktu, xrFrame) {
     if (tutup || (sesi && !xrFrame)) return; // [XR] abaikan bingkai yang bukan dari sesi XR
     if (putarOtomatis) lihat.putarY += 0.006;
@@ -311,101 +482,30 @@ export function bukaAR(organ, { mulai = organ[0], saatBuka, saatTutup } = {}) {
       poros.rotation.set(lihat.putarX, lihat.putarY, 0, 'XYZ');
       poros.scale.setScalar(lihat.skala);
     }
-    lapisan.style.visibility = garis.style.visibility = terlacak ? '' : 'hidden';
+    makan?.langkah();
     poros.updateMatrixWorld(true);
     r.render(adegan, kamera);
-    letakkanNama();
+    penanda.perbarui(kamera, model, terlacak);
   }
 
-  function letakkanNama() {
-    const w = el.clientWidth, h = el.clientHeight, kolom = [[], []];
-    mata.setFromMatrixPosition(kamera.matrixWorld);
-    pusatDunia.setFromMatrixPosition(poros.matrixWorld);
-    titik.forEach((t, i) => {
-      a.copy(t.pos).applyMatrix4(poros.matrixWorld);
-      // di belakang = lebih jauh dari mata daripada pusat organ
-      const belakang = b.copy(mata).sub(pusatDunia).normalize().dot(a.clone().sub(pusatDunia)) < -0.04 * poros.scale.x * UKURAN;
-      a.applyMatrix4(kamera.matrixWorldInverse);
-      const depan = a.z < 0;
-      a.applyMatrix4(kamera.projectionMatrix);
-      t.x = (a.x + 1) / 2 * w;
-      t.y = (1 - a.y) / 2 * h;
-      t.tampak = depan && t.x > 0 && t.x < w && t.y > 0 && t.y < h;
-      t.pin.style.display = t.tampak ? '' : 'none';
-      t.pin.style.transform = `translate(${t.x}px, ${t.y}px)`;
-      const pudar = belakang && i !== terpilih;
-      [t.pin, t.nama, t.garis].forEach((x) => { x.classList.toggle('belakang', pudar); x.classList.toggle('aktif', i === terpilih); });
-      const pakai = tampilNama && t.tampak;
-      t.nama.style.display = t.garis.style.display = pakai ? '' : 'none';
-      if (pakai) kolom[t.x < pusatX(w) ? 0 : 1].push(t);
-    });
-    const terlihat = titik.filter((t) => t.tampak);
-    kolom.forEach((k, sisi) => {
-      k.sort((p, q) => p.y - q.y);
-      let akhir = -1e9;
-      k.forEach((t) => {
-        t.lebar ||= t.nama.offsetWidth;
-        const x0 = sisi ? w - 8 - t.lebar : 8;
-        let y = Math.max(t.y, akhir + 38);
-        for (const p of [...terlihat].sort((p, q) => p.y - q.y)) { // nama jangan tertutup lingkaran nomor
-          if (p.x > x0 - 18 && p.x < x0 + t.lebar + 18 && Math.abs(p.y - y) < 36) y = p.y + 36;
-        }
-        t.ly = akhir = y;
-      });
-      // jangan sampai tertutup lembar penjelasan: dorong tumpukan ke atas bila perlu
-      let batas = lembar.atas() - 22;
-      for (let n = k.length - 1; n >= 0; n--) { k[n].ly = Math.min(k[n].ly, batas); batas = k[n].ly - 38; }
-      k.forEach((t) => {
-        const y = t.ly;
-        const x = sisi ? w - 8 - t.lebar : 8;
-        t.nama.style.transform = `translate(${x}px, ${y}px) translateY(-50%)`;
-        const tepi = sisi ? x : x + t.lebar;
-        t.garis.setAttribute('points', `${t.x},${t.y} ${tepi + (sisi ? -8 : 8)},${y} ${tepi},${y}`);
-      });
-    });
-  }
-  const pusatX = (w) => { a.copy(pusatDunia).project(kamera); return (a.x + 1) / 2 * w; };
-
-  // --- Sentuhan: satu jari memutar, dua jari memperbesar dan menggeser ---
-  const jari = new Map();
-  let cubit = null;
-  const ukurCubit = () => { const [p, q] = [...jari.values()]; return { d: Math.hypot(p.x - q.x, p.y - q.y) || 1, x: (p.x + q.x) / 2, y: (p.y + q.y) / 2 }; };
   const batasi = (v) => THREE.MathUtils.clamp(v, sesi ? 0.3 : 0.25, sesi ? 0.83 : 1.1);
-  kanvas.onpointerdown = (e) => {
-    if (e.isPrimary) jari.clear();
-    try { kanvas.setPointerCapture(e.pointerId); } catch { /* pointer sudah dilepas */ }
-    jari.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    cubit = jari.size === 2 ? ukurCubit() : null;
-  };
-  kanvas.onpointermove = (e) => {
-    const p = jari.get(e.pointerId);
-    if (!p) return;
-    const dx = e.clientX - p.x, dy = e.clientY - p.y;
-    p.x = e.clientX;
-    p.y = e.clientY;
-    if (jari.size === 1) {
-      lihat.putarY += dx * 0.01;
-      lihat.putarX = THREE.MathUtils.clamp(lihat.putarX + dy * 0.01, -1.3, 1.3);
-    } else if (jari.size === 2 && cubit) {
-      const kini = ukurCubit(), gx = kini.x - cubit.x, gy = kini.y - cubit.y;
-      lihat.skala = batasi(lihat.skala * kini.d / cubit.d);
+  pasangSentuhan(kanvas, {
+    putar(dx, dy) { lihat.putarY += dx; lihat.putarX = THREE.MathUtils.clamp(lihat.putarX + dy, -1.3, 1.3); },
+    cubit(kali, gx, gy) {
+      lihat.skala = batasi(lihat.skala * kali);
       const perPiksel = 2 * 6 * Math.tan(THREE.MathUtils.degToRad(22.5)) / el.clientHeight;
       lihat.x += gx * perPiksel;
       lihat.y -= gy * perPiksel;
-      if (sesi) {
-        const m = r.xr.getCamera().matrixWorld;
-        jangkar.addScaledVector(new THREE.Vector3().setFromMatrixColumn(m, 0), gx * 0.001);
-        jangkar.addScaledVector(new THREE.Vector3().setFromMatrixColumn(m, 1), -gy * 0.001);
-      }
-      cubit = kini;
+      if (!sesi) return;
+      const m = r.xr.getCamera().matrixWorld;
+      jangkar.addScaledVector(new THREE.Vector3().setFromMatrixColumn(m, 0), gx * 0.001);
+      jangkar.addScaledVector(new THREE.Vector3().setFromMatrixColumn(m, 1), -gy * 0.001);
     }
-  };
-  kanvas.onpointerup = kanvas.onpointercancel = kanvas.onlostpointercapture = (e) => { jari.delete(e.pointerId); cubit = jari.size === 2 ? ukurCubit() : null; };
-  kanvas.onwheel = (e) => { e.preventDefault(); lihat.skala = batasi(lihat.skala * (e.deltaY < 0 ? 1.08 : 0.92)); };
+  });
 
   // --- Tombol ---
   el.querySelectorAll('[data-organ]').forEach((t) => { t.onclick = () => ganti(t.dataset.organ); });
-  $('[data-alat=nama]').onclick = (e) => { tampilNama = !tampilNama; e.currentTarget.setAttribute('aria-pressed', tampilNama); };
+  $('[data-alat=nama]').onclick = (e) => { penanda.tampilNama = !penanda.tampilNama; e.currentTarget.setAttribute('aria-pressed', penanda.tampilNama); };
   $('[data-alat=putar]').onclick = (e) => { putarOtomatis = !putarOtomatis; e.currentTarget.setAttribute('aria-pressed', putarOtomatis); };
   $('[data-alat=taruh]').onclick = () => { Object.assign(lihat, AWAL); if (!sesi && model) lihat.skala = skalaAwal(); giroAwal = null; perluTaruh = !!sesi; };
 
@@ -441,45 +541,23 @@ export function bukaAR(organ, { mulai = organ[0], saatBuka, saatTutup } = {}) {
   }
   ukur();
   ganti(mulai);
-  if (new URLSearchParams(location.search).has('uji')) window.__ar = { lihat, info: () => ({ xr: !!sesi, segitiga: r.info.render.triangles, tampil: poros.visible, jangkar: jangkar.toArray(), kamera: kamera.quaternion.toArray(), mata: new THREE.Vector3().setFromMatrixPosition(kamera.matrixWorld).toArray(), tampak: titik.map((t) => t.tampak) }) };
+  if (new URLSearchParams(location.search).has('uji')) window.__ar = { lihat, info: () => ({ xr: !!sesi, segitiga: r.info.render.triangles, tampil: poros.visible, jangkar: jangkar.toArray(), kamera: kamera.quaternion.toArray(), mata: new THREE.Vector3().setFromMatrixPosition(kamera.matrixWorld).toArray(), tampak: penanda.info(), makan: makan?.pemutar.keadaan }) };
 }
 
 // ===== AR KARTU =====
-function nomorMelayang(n) { // nomor yang menempel pada model dan selalu menghadap kamera
-  const gambar = (warna) => {
-    const c = document.createElement('canvas');
-    c.width = c.height = 128;
-    const x = c.getContext('2d');
-    x.beginPath(); x.arc(64, 64, 56, 0, 7); x.fillStyle = warna; x.fill();
-    x.lineWidth = 9; x.strokeStyle = '#fff'; x.stroke();
-    x.fillStyle = '#fff'; x.font = "800 72px 'Baloo 2', sans-serif"; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText(n, 64, 70);
-    const t = new THREE.CanvasTexture(c);
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  };
-  const biasa = gambar('#1f69b8'), aktif = gambar('#d2470b');
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: biasa, depthTest: false, toneMapped: false }));
-  s.renderOrder = 10;
-  s.userData.aktif = (ya) => { s.material.map = ya ? aktif : biasa; s.scale.setScalar(ya ? 0.42 : 0.3); };
-  s.userData.buang = () => { biasa.dispose(); aktif.dispose(); s.material.dispose(); };
-  s.userData.aktif(false);
-  return s;
-}
-
-export async function bukaKartu() {
+export async function bukaKartu({ saatBuka, saatTutup } = {}) {
   if (terbuka || menungguMundur) return;
-  const sesi = { tutup: false, mt: null, model: null, nomor: [] };
-  const el = bukaLapis('ar-kartu', '<div class="ar-wadah"></div><p class="ar-pesan" role="status"></p>', bersihkan);
+  const sesi = { tutup: false, mt: null, model: null, makan: null };
+  let putarOtomatis = false;
+  const el = bukaLapis('ar-kartu', `<div class="ar-wadah"></div>${LAPISAN}<p class="ar-pesan" role="status"></p>${ALAT(false)}`, bersihkan);
   const pesan = el.querySelector('.ar-pesan');
   const catat = (t) => { pesan.hidden = !t; pesan.textContent = t || ''; };
-  const lembar = buatLembar(el, (i) => {
-    sesi.nomor.forEach((s, n) => s.userData.aktif(n === i));
-    lembar.pilih(i);
-  }, true);
+  const pilih = (i) => { penanda.pilih(i); lembar.pilih(i); };
+  const lembar = buatLembar(el, pilih), penanda = buatPenanda(el, lembar, pilih);
   lembar.tampil(false);
   el.classList.add('belum-siap');
   catat(T.siapkanKamera);
+  saatBuka?.();
 
   function bersihkan() {
     sesi.tutup = true;
@@ -493,11 +571,12 @@ export async function bukaKartu() {
       matikanKamera();
       mt.renderer.setAnimationLoop(null);
       if (sesi.menyala) mt.stop();
-      sesi.nomor.forEach((s) => s.userData.buang());
+      sesi.makan?.buang();
       if (sesi.model) lepasOrgan(sesi.model);
       mt.renderer.dispose();
       mt.renderer.forceContextLoss();
     }
+    if (!sesi.dikembalikan) { sesi.dikembalikan = true; saatTutup?.(); } // bersihkan() bisa berjalan dua kali
     window.__kartu = null;
   }
 
@@ -510,18 +589,22 @@ export async function bukaKartu() {
     const model = await muatOrgan('sistem', { kemajuan: (p) => { if (!sesi.model && !sesi.tutup) catat(`${TEKS.organ.memuat} ${Math.round(p * 100)}%`); } });
     if (sesi.tutup) { lepasOrgan(model); return; }
     sesi.model = model;
-    titikOrgan(model, o.bagian).forEach((t, i) => {
-      const s = nomorMelayang(i + 1);
-      s.position.copy(t.pos);
-      model.add(s);
-      sesi.nomor.push(s);
-    });
+    penanda.satuSisi = true;
+    penanda.pasang(o.bagian, titikOrgan(model, o.bagian).map((t) => t.pos));
     // Kartu tegak 1131x1600: lebar 1, tinggi 1,41 satuan. Badan rebah 36 derajat, terlihat dari atas maupun samping.
     const dudukan = new THREE.Group();
     dudukan.rotation.x = Math.PI * 0.2;
     dudukan.position.z = 0.1;
     dudukan.scale.setScalar(1.2 / UKURAN);
-    dudukan.add(model);
+    const putaran = new THREE.Group(); // diputar dan diperbesar dengan jari
+    putaran.add(model);
+    dudukan.add(putaran);
+    pasangSentuhan(el.querySelector('.ar-wadah'), {
+      putar(dx, dy) { putaran.rotation.y += dx; putaran.rotation.x = THREE.MathUtils.clamp(putaran.rotation.x + dy, -1.3, 1.3); },
+      cubit(kali) { putaran.scale.setScalar(THREE.MathUtils.clamp(putaran.scale.x * kali, 0.5, 2.5)); }
+    });
+    el.querySelector('[data-alat=nama]').onclick = (e) => { penanda.tampilNama = !penanda.tampilNama; e.currentTarget.setAttribute('aria-pressed', penanda.tampilNama); };
+    el.querySelector('[data-alat=putar]').onclick = (e) => { putarOtomatis = !putarOtomatis; e.currentTarget.setAttribute('aria-pressed', putarOtomatis); };
     const jangkar = mt.addAnchor(0);
     jangkar.group.add(dudukan);
     jangkar.onTargetFound = () => { sesi.ketemu = true; catat(''); };
@@ -532,9 +615,15 @@ export async function bukaKartu() {
     if (sesi.tutup) { bersihkan(); return; }
     el.classList.remove('belum-siap');
     lembar.pasang(o);
+    sesi.makan = pasangMakan(el, lembar, penanda, model);
     if (!sesi.ketemu) catat(T.arahkanKartu);
-    mt.renderer.setAnimationLoop(() => mt.renderer.render(mt.scene, mt.camera));
-    if (new URLSearchParams(location.search).has('uji')) window.__kartu = () => ({ ketemu: !!sesi.ketemu, tampil: jangkar.group.visible, segitiga: mt.renderer.info.render.triangles });
+    mt.renderer.setAnimationLoop(() => {
+      if (putarOtomatis) putaran.rotation.y += 0.006;
+      sesi.makan.langkah();
+      mt.renderer.render(mt.scene, mt.camera);
+      penanda.perbarui(mt.camera, model, jangkar.group.visible);
+    });
+    if (new URLSearchParams(location.search).has('uji')) window.__kartu = () => ({ ketemu: !!sesi.ketemu, tampak: penanda.info(), putar: putaran.rotation.y, skala: putaran.scale.x, makan: sesi.makan?.pemutar.keadaan, tampil: jangkar.group.visible, segitiga: mt.renderer.info.render.triangles });
   } catch (e) {
     if (sesi.tutup) { bersihkan(); return; }
     console.warn('AR kartu gagal:', e);

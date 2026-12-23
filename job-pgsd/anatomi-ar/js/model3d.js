@@ -130,6 +130,41 @@ const SUSUNAN = [
 ];
 MODEL.usus = { berkas: 'intestine' };
 
+// Supaya organ pada tubuh lengkap bisa dipudarkan satu per satu. o.userData.pudar = nilai 0 (berwarna), 1 (pudar), 2 (tembus pandang).
+// Usus punya tiga nilai (x halus, y besar, z rektum) dan lambung dua (x lambung, y usus dua belas jari), karena menyatu dalam satu mesh.
+function siapkanPudar(o, kunci) {
+  const pudar = { value: new THREE.Vector3() };
+  o.userData.pudar = pudar.value;
+  const usus = kunci === 'usus', lambung = kunci === 'lambung', berbagian = usus || lambung, v = new THREE.Vector3();
+  o.traverse((c) => {
+    if (!c.isMesh) return;
+    if (berbagian) {
+      const g = new THREE.BufferGeometry(), pos = c.geometry.attributes.position, nilai = new Float32Array(pos.count * 2);
+      Object.entries(c.geometry.attributes).forEach(([n, a]) => g.setAttribute(n, a));
+      g.setIndex(c.geometry.index);
+      for (let i = 0; i < pos.count; i++) {
+        v.fromBufferAttribute(pos, i).applyMatrix4(c.matrixWorld);
+        nilai[i * 2] = usus ? MODEL.usus_halus.luar(v.x, v.y) : Math.min(v.x + 0.66, v.y + 1.44); // negatif = usus dua belas jari
+        nilai[i * 2 + 1] = usus ? MODEL.rektum_anus.luar(v.x, v.y) : 0;
+      }
+      g.setAttribute('aBagian', new THREE.BufferAttribute(nilai, 2));
+      c.geometry = g;
+    }
+    const m = c.material, dulu = m.onBeforeCompile, kunciDulu = m.customProgramCacheKey();
+    m.onBeforeCompile = (s, r) => {
+      dulu.call(m, s, r);
+      s.uniforms.uPudar = pudar;
+      if (berbagian) s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aBagian;\nvarying vec2 vBagian;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvBagian = aBagian;');
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nuniform vec3 uPudar;${berbagian ? '\nvarying vec2 vBagian;' : ''}`)
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          float pd = ${usus ? 'vBagian.y < 0.0 ? uPudar.z : (vBagian.x < 0.0 ? uPudar.x : uPudar.y)' : lambung ? 'vBagian.x < 0.0 ? uPudar.y : uPudar.x' : 'uPudar.x'};
+          if (pd > 1.0 && mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 1.0) discard;
+          diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(0.62, 0.74, 0.88), vec3(dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), 0.3), min(pd, 1.0));`);
+    };
+    m.customProgramCacheKey = () => `${berbagian ? kunci : 'pudar'}|${kunciDulu}`;
+  });
+}
+
 function badan() { // siluet tembus pandang, dari torso() versi lama
   const m = new THREE.MeshBasicMaterial({ color: 0xffd9bd, transparent: true, opacity: 0.22, depthWrite: false });
   const g = new THREE.Group();
@@ -151,6 +186,7 @@ async function muatSistem(kemajuan) {
       ubah: kunci === 'kerongkongan' ? { cara: 'buang' } : undefined, // lambung bawaan file ini dibuang
       kemajuan: (p) => { maju[i] = p; kemajuan?.(maju.reduce((a, b) => a + b) / maju.length); }
     });
+    siapkanPudar(o, kunci);
     o.children[0].position.sub(o.userData.kotak.getCenter(new THREE.Vector3()));
     o.scale.setScalar(ukuran / UKURAN);
     if (kunci === 'kerongkongan') { o.scale.x *= 0.68; o.scale.z *= 0.68; o.rotation.z = 0.3; } // dirampingkan supaya pas dengan lambung
@@ -166,6 +202,9 @@ async function muatSistem(kemajuan) {
   luar.add(rapi);
   luar.updateMatrixWorld(true);
   luar.userData.kotak = new THREE.Box3().setFromObject(rapi);
+  // Yang dibidik viewer cukup organnya, supaya tidak kekecilan karena siluet badan
+  luar.userData.kotakPandang = organ.reduce((k, o) => k.union(new THREE.Box3().setFromObject(o)), new THREE.Box3());
+  luar.userData.kotakPandang.min.y = Math.max(luar.userData.kotakPandang.min.y, -1.75);
   return luar;
 }
 

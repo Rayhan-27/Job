@@ -2,6 +2,7 @@
 import { KONFIG, TEKS, MENU, HALAMAN_LAIN } from './materi.js';
 import { ikon, gambarBeranda, piala, awan, kilau } from './gambar.js';
 import { htmlOrgan, pasangOrgan } from './organ.js';
+import { htmlSistem, pasangSistem } from './sistem.js';
 
 const alamat = (kartu) => (kartu.id === 'kuis' ? '#/kuis' : `#/materi/${kartu.id}`);
 const gambarKartu = (kartu) => (kartu.gambar === 'piala' ? piala() : `<img src="${kartu.gambar}" alt="">`);
@@ -77,7 +78,18 @@ export function materi(kartu) {
       pasang(el) { this.lepas = pasangOrgan(el, kartu); }
     };
   }
-  // KERANGKA untuk Mengenal Sistem Pencernaan (Fase 4) dan Kuis (Fase 5)
+  if (kartu.id === 'sistem') {
+    return {
+      nama: 'materi', judul: kartu.judul,
+      html: htmlSistem(kartu) + kotakAR() + navigasi(kartu),
+      pasang(el) {
+        const h = pasangSistem(el);
+        const lepasAR = pasangKotakAR(el, { saatBuka: () => h.jeda(true), saatTutup: () => h.jeda(false) });
+        this.lepas = () => { lepasAR?.(); h.lepas(); };
+      }
+    };
+  }
+  // KERANGKA untuk Kuis (Fase 5)
   return {
     nama: 'materi', judul: kartu.judul,
     html: `
@@ -85,10 +97,8 @@ export function materi(kartu) {
         <h1 class="pita">${kartu.judul}</h1>
         <div class="panggung">${gambarKartu(kartu)}</div>
         <div class="kotak"><p class="ringkas">${kartu.ringkas}</p><h2>${TEKS.disiapkan.judul}</h2><p>${TEKS.disiapkan.lainnya}</p></div>
-        ${kartu.id === 'sistem' ? kotakAR() : ''}
       </article>
-      ${navigasi(kartu)}`,
-    pasang: pasangKotakAR
+      ${navigasi(kartu)}`
   };
 }
 
@@ -101,17 +111,17 @@ const kotakAR = () => `
     <button type="button" class="kapsul biru" data-ar="kartu">${ikon('kartu')}${TEKS.ar.tombolKartu}</button>
   </div>`;
 
-function pasangKotakAR(el) {
+function pasangKotakAR(el, opsi) {
   const kotak = el.querySelector('.kotak-ar');
-  if (!kotak) return;
+  if (!kotak) return null;
   let ar = null; // dimuat lebih dulu, karena WebXR harus dimulai langsung dari ketukan
   const siap = import('./ar.js').then((m) => (ar = m));
   siap.catch(() => {});
-  const buka = (m, jenis) => (jenis === 'kartu' ? m.bukaKartu() : m.bukaAR(['sistem']));
+  const buka = (m, jenis) => (jenis === 'kartu' ? m.bukaKartu(opsi) : m.bukaAR(['sistem'], opsi));
   kotak.querySelectorAll('[data-ar]').forEach((b) => {
     b.onclick = () => (ar ? buka(ar, b.dataset.ar) : siap.then((m) => buka(m, b.dataset.ar)).catch(console.error));
   });
-  this.lepas = () => ar?.tutupPaksa();
+  return () => ar?.tutupPaksa();
 }
 
 // KERANGKA. Diisi di Fase 6.
@@ -125,6 +135,6 @@ export function lainnya(h) {
         ${h.id === 'petunjuk' ? kotakAR() : ''}
       </article>
       <nav class="navigasi"><a class="kapsul putih" href="#/menu">${ikon('kisi')}${TEKS.tombol.menu}</a></nav>`,
-    pasang: pasangKotakAR
+    pasang(el) { this.lepas = pasangKotakAR(el); }
   };
 }
