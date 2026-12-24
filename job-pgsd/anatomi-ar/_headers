@@ -1,0 +1,7 @@
+# Netlify: berkas besar yang jarang berubah disimpan di HP, supaya kunjungan berikutnya cepat dan hemat kuota.
+/models/*
+  Cache-Control: public, max-age=604800
+/vendor/*
+  Cache-Control: public, max-age=604800
+/font/*
+  Cache-Control: public, max-age=604800
