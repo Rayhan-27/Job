@@ -1,5 +1,5 @@
 // Mesin model 3D: memuat .glb, merapikan arah/ukuran, dan menyorot bagian yang sedang dipelajari.
-// Dipakai halaman organ (Fase 2) dan nantinya AR serta animasi makan (Fase 3-4).
+// Dipakai halaman organ, animasi makan, AR kamera, dan AR kartu.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
@@ -178,7 +178,7 @@ function badan() { // siluet tembus pandang, dari torso() versi lama
   return g;
 }
 
-/** Tubuh lengkap. Tiap organ bernama sesuai SUSUNAN (getObjectByName), untuk animasi makan di Fase 4. */
+/** Tubuh lengkap. Tiap organ bernama sesuai SUSUNAN (getObjectByName), dipakai animasi makan. */
 async function muatSistem(kemajuan) {
   const maju = SUSUNAN.map(() => 0);
   const organ = await Promise.all(SUSUNAN.map(async ([kunci, ukuran, posisi], i) => {

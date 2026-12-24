@@ -4,6 +4,7 @@ import { ikon, gambarBeranda, piala, awan, kilau } from './gambar.js';
 import { htmlOrgan, pasangOrgan } from './organ.js';
 import { htmlSistem, pasangSistem } from './sistem.js';
 import { pasangKuis } from './kuis.js';
+import { INFO } from './info.js';
 
 const alamat = (kartu) => (kartu.id === 'kuis' ? '#/kuis' : `#/materi/${kartu.id}`);
 const gambarKartu = (kartu) => (kartu.gambar === 'piala' ? piala() : `<img src="${kartu.gambar}" alt="">`);
@@ -120,17 +121,18 @@ function pasangKotakAR(el, opsi) {
   return () => ar?.tutupPaksa();
 }
 
-// KERANGKA. Diisi di Fase 6.
+// Petunjuk, Kamus, Cara Menjaga, Penyakit, Tentang: isinya disusun di info.js
 export function lainnya(h) {
+  const isi = INFO[h.id];
   return {
     nama: 'lainnya', judul: h.judul,
     html: `
-      <article class="materi biru satu">
-        <h1 class="pita">${h.judul}</h1>
-        <div class="kotak"><h2>${TEKS.disiapkan.judul}</h2><p>${TEKS.disiapkan.lainnya}</p></div>
+      <article class="info">
+        <h1 class="pita biru">${h.judul}</h1>
+        ${isi.html()}
         ${h.id === 'petunjuk' ? kotakAR() : ''}
       </article>
-      <nav class="navigasi"><a class="kapsul putih" href="#/menu">${ikon('kisi')}${TEKS.tombol.menu}</a></nav>`,
-    pasang(el) { this.lepas = pasangKotakAR(el); }
+      <nav class="navigasi">${h.id === 'petunjuk' ? '' : `<a class="kapsul putih" href="#/menu">${ikon('kisi')}${TEKS.tombol.menu}</a>`}${h.id === 'petunjuk' ? `<a class="kapsul biru" href="#/menu">${TEKS.info.mulai}${ikon('kanan')}</a>` : ''}</nav>`,
+    pasang(el) { isi.pasang?.(el); this.lepas = pasangKotakAR(el); }
   };
 }

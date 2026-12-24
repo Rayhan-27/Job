@@ -86,10 +86,10 @@ export const TEKS = {
     ulangi: 'Ulangi Kuis', ingatLagi: 'Yuk, ingat lagi', gantiSiswa: 'Ganti siswa',
     pesanWA: (h) => `Halo Bapak/Ibu Guru, saya ${h.nama}.\nSaya sudah mengerjakan kuis "${KONFIG.JUDUL_PENDEK}".\nNilai saya: ${h.nilai}/100 (benar ${h.benar} dari ${h.total} soal).\nTanggal: ${h.tanggal}`
   },
-  // Kotak sementara. Hilang satu per satu saat fase berikutnya selesai.  [DRAF]
-  disiapkan: {
-    judul: 'Sedang disiapkan',
-    lainnya: 'Isi halaman ini akan segera hadir.'
+  info: {                                                              // [DRAF]
+    catatan: 'Catatan', cari: 'Cari istilah', contohCari: 'Contoh: enzim', kosong: 'Istilah itu belum ada di kamus. Coba kata lain, ya.',
+    jumlah: 'istilah', organ: 'Organ', pelajari: 'Pelajari', mulai: 'Mulai Belajar',
+    sumberMateri: 'Sumber materi', sumberModel: 'Sumber model 3D', dipakaiUntuk: 'Dipakai untuk', lisensi: 'Lisensi', alat: 'Dibuat dengan', buka: 'Buka sumber'
   }
 };
 
@@ -354,29 +354,29 @@ export const TAHAP_ANIMASI = [
 
 // ---------- Penyakit dan gangguan ----------                          // [PDF bagian 4]
 export const PENYAKIT = [
-  { nama: 'Karies gigi', organ: 'Mulut', arti: 'Kerusakan gigi akibat aktivitas bakteri.' },
-  { nama: 'Sariawan', organ: 'Mulut', arti: 'Luka kecil di dalam mulut.' },
-  { nama: 'GERD', organ: 'Kerongkongan', arti: 'Asam atau isi lambung naik kembali ke kerongkongan.' },
-  { nama: 'Gastritis', organ: 'Lambung', arti: 'Peradangan pada lapisan lambung.' },
-  { nama: 'Hepatitis', organ: 'Hati', arti: 'Peradangan pada hati.' },
-  { nama: 'Batu empedu', organ: 'Kantung empedu', arti: 'Endapan keras yang terbentuk di kantung empedu.' },
-  { nama: 'Pankreatitis', organ: 'Pankreas', arti: 'Peradangan pada pankreas.' },
-  { nama: 'Diare', organ: 'Usus', arti: 'Buang air besar lebih sering dengan kotoran cair.' },
-  { nama: 'Sembelit', organ: 'Usus besar', arti: 'Kesulitan buang air besar.' },
-  { nama: 'Wasir', organ: 'Rektum dan anus', arti: 'Pembengkakan pembuluh darah di sekitar anus atau rektum.' }
+  { nama: 'Karies gigi', organ: 'Mulut', ke: 'mulut', arti: 'Kerusakan gigi akibat aktivitas bakteri.' },
+  { nama: 'Sariawan', organ: 'Mulut', ke: 'mulut', arti: 'Luka kecil di dalam mulut.' },
+  { nama: 'GERD', organ: 'Kerongkongan', ke: 'kerongkongan', arti: 'Asam atau isi lambung naik kembali ke kerongkongan.' },
+  { nama: 'Gastritis', organ: 'Lambung', ke: 'lambung', arti: 'Peradangan pada lapisan lambung.' },
+  { nama: 'Hepatitis', organ: 'Hati', ke: 'organ-pendukung', arti: 'Peradangan pada hati.' },
+  { nama: 'Batu empedu', organ: 'Kantung empedu', ke: 'organ-pendukung', arti: 'Endapan keras yang terbentuk di kantung empedu.' },
+  { nama: 'Pankreatitis', organ: 'Pankreas', ke: 'organ-pendukung', arti: 'Peradangan pada pankreas.' },
+  { nama: 'Diare', organ: 'Usus', ke: 'usus-halus', arti: 'Buang air besar lebih sering dengan kotoran cair.' },
+  { nama: 'Sembelit', organ: 'Usus besar', ke: 'usus-besar', arti: 'Kesulitan buang air besar.' },
+  { nama: 'Wasir', organ: 'Rektum dan anus', ke: 'usus-besar', arti: 'Pembengkakan pembuluh darah di sekitar anus atau rektum.' }
 ];
 export const CATATAN_PENYAKIT = 'Jika mengalami gangguan pencernaan yang tidak kunjung membaik, mintalah bantuan orang tua atau orang dewasa tepercaya untuk memeriksakan diri ke tenaga kesehatan.';
 
 // ---------- Cara menjaga kesehatan ----------                         // [PDF bagian 5]
 export const CARA_MENJAGA = [
-  { judul: 'Mencuci tangan sebelum makan', isi: 'Cuci tangan dengan sabun dan air mengalir agar kuman tidak ikut masuk ke tubuh bersama makanan.' },
-  { judul: 'Mengonsumsi sayur dan buah', isi: 'Sayur dan buah mengandung serat, vitamin, dan mineral yang membantu menjaga kesehatan tubuh.' },
-  { judul: 'Minum air putih yang cukup', isi: 'Air membantu tubuh menjalankan berbagai proses dan membantu menjaga kotoran agar tidak terlalu keras.' },
-  { judul: 'Mengunyah makanan sampai halus', isi: 'Mengunyah membantu menghancurkan makanan menjadi bagian yang lebih kecil sehingga lebih mudah ditelan dan dicerna.' },
-  { judul: 'Memilih makanan bersih dan matang', isi: 'Makanan yang bersih dan dimasak dengan baik membantu mengurangi risiko masuknya kuman penyebab penyakit.' },
-  { judul: 'Makan secara teratur', isi: 'Membiasakan waktu makan yang teratur membantu membangun pola makan sehat.' },
-  { judul: 'Berolahraga secara teratur', isi: 'Aktivitas fisik membantu menjaga kesehatan tubuh dan mendukung gerakan usus.' },
-  { judul: 'Tidak menahan buang air besar', isi: 'Biasakan pergi ke toilet ketika tubuh memberikan tanda ingin buang air besar.' }
+  { gambar: '🧼', judul: 'Mencuci tangan sebelum makan', isi: 'Cuci tangan dengan sabun dan air mengalir agar kuman tidak ikut masuk ke tubuh bersama makanan.' },
+  { gambar: '🥦', judul: 'Mengonsumsi sayur dan buah', isi: 'Sayur dan buah mengandung serat, vitamin, dan mineral yang membantu menjaga kesehatan tubuh.' },
+  { gambar: '💧', judul: 'Minum air putih yang cukup', isi: 'Air membantu tubuh menjalankan berbagai proses dan membantu menjaga kotoran agar tidak terlalu keras.' },
+  { gambar: '😁', judul: 'Mengunyah makanan sampai halus', isi: 'Mengunyah membantu menghancurkan makanan menjadi bagian yang lebih kecil sehingga lebih mudah ditelan dan dicerna.' },
+  { gambar: '🍲', judul: 'Memilih makanan bersih dan matang', isi: 'Makanan yang bersih dan dimasak dengan baik membantu mengurangi risiko masuknya kuman penyebab penyakit.' },
+  { gambar: '⏰', judul: 'Makan secara teratur', isi: 'Membiasakan waktu makan yang teratur membantu membangun pola makan sehat.' },
+  { gambar: '🏃', judul: 'Berolahraga secara teratur', isi: 'Aktivitas fisik membantu menjaga kesehatan tubuh dan mendukung gerakan usus.' },
+  { gambar: '🚽', judul: 'Tidak menahan buang air besar', isi: 'Biasakan pergi ke toilet ketika tubuh memberikan tanda ingin buang air besar.' }
 ];
 
 // ---------- Kamus istilah ----------                                  // [PDF bagian 6]
@@ -415,9 +415,20 @@ export const PETUNJUK = {
   catatan: 'Pastikan perangkat memiliki koneksi internet dan izin kamera telah diberikan apabila fitur AR memerlukannya.'
 };
 
-// ---------- Tentang media ---------- dipakai di Fase 6
+// ---------- Tentang media
 // materi: buku/situs rujukan pelajaran. Hanya yang sudah dicek. Jangan diisi karangan.
 export const TENTANG = {
+  // Ditampilkan apa adanya di halaman. Kosongkan daftar ini ([]) kalau semua sumber sudah lengkap.
+  menunggu: [
+    'Sumber materi untuk penyakit dan gangguan, vili, serta fungsi hati, pankreas, dan kantung empedu',
+    'Sumber model 3D hati, pankreas, dan usus'
+  ],
+  judulMenunggu: 'Sedang dilengkapi',
+  alat: [
+    { nama: 'three.js', lisensi: 'MIT', tautan: 'https://threejs.org' },
+    { nama: 'MindAR', lisensi: 'MIT', tautan: 'https://github.com/hiukim/mind-ar-js' },
+    { nama: 'Huruf Baloo 2 dan Nunito', lisensi: 'SIL OFL 1.1', tautan: 'https://fonts.google.com' }
+  ],
   materi: [
     { // Sudah dicek 23 Des 2026: buku dan data terbitnya benar.
       teks: 'Ghaniem, A. F., Rasa, A. A., Oktora, A. H., & Yasella, M. (2021). Ilmu Pengetahuan Alam dan Sosial untuk SD Kelas V. Pusat Perbukuan, Badan Standar, Kurikulum, dan Asesmen Pendidikan, Kementerian Pendidikan, Kebudayaan, Riset, dan Teknologi.',
@@ -430,10 +441,10 @@ export const TENTANG = {
   ],
   model: [
     { nama: 'Kerongkongan', sumber: 'Mint (mint.gg)', lisensi: 'CC0 1.0', tautan: 'https://mint.gg/free-3d-models/human-esophagus' }, // sudah dicek 23 Des 2026
-    { nama: 'Mulut', sumber: 'Mint (mint.gg)', lisensi: '[PERLU DICEK]', tautan: 'https://mint.gg/free-3d-models/anatomical-human-mouth' },
-    { nama: 'Lambung', sumber: 'Mint (mint.gg)', lisensi: '[PERLU DICEK]', tautan: 'https://mint.gg/free-3d-models/anatomical-human-stomach' },
-    { nama: 'Kantung empedu', sumber: 'Mint (mint.gg)', lisensi: '[PERLU DICEK]', tautan: 'https://mint.gg/free-3d-models/anatomical-human-gallbladder' },
-    { nama: 'Hati, pankreas, dan usus', sumber: '[PERLU DICEK]', lisensi: '[PERLU DICEK]', tautan: '' }
+    { nama: 'Mulut', sumber: 'Mint (mint.gg)', lisensi: 'CC0 1.0', tautan: 'https://mint.gg/free-3d-models/anatomical-human-mouth' },
+    { nama: 'Lambung', sumber: 'Mint (mint.gg)', lisensi: 'CC0 1.0', tautan: 'https://mint.gg/free-3d-models/anatomical-human-stomach' },
+    { nama: 'Kantung empedu', sumber: 'Mint (mint.gg)', lisensi: 'CC0 1.0', tautan: 'https://mint.gg/free-3d-models/anatomical-human-gallbladder' },
+    // [MENUNGGU PEMILIK PROYEK] asal model hati, pankreas, dan usus. Tambahkan di sini, lalu hapus dari 'menunggu'.
   ]
 };
 
