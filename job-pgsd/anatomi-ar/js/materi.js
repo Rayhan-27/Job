@@ -419,10 +419,7 @@ export const PETUNJUK = {
 // materi: buku/situs rujukan pelajaran. Hanya yang sudah dicek. Jangan diisi karangan.
 export const TENTANG = {
   // Ditampilkan apa adanya di halaman. Kosongkan daftar ini ([]) kalau semua sumber sudah lengkap.
-  menunggu: [
-    'Sumber materi untuk penyakit dan gangguan, vili, serta fungsi hati, pankreas, dan kantung empedu',
-    'Sumber model 3D hati, pankreas, dan usus'
-  ],
+  menunggu: [],
   judulMenunggu: 'Sedang dilengkapi',
   alat: [
     { nama: 'three.js', lisensi: 'MIT', tautan: 'https://threejs.org' },
